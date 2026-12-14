@@ -1,0 +1,12 @@
+# Operating Profile: Webots (Physics Simulation)
+schema_version: "1.0.0"
+profile: "webots"
+description: "Webots R2023b+ simulation bridge (backend implementation pending Webots world sync)."
+hal_backend: "webots"
+simulated: true
+allow_physical_hardware: false
+telemetry_rate_hz: 25
+diagnostics_rate_hz: 1
+webots:
+  world_path: "simulation/webots/worlds/"
+  controller_mode: "extern"

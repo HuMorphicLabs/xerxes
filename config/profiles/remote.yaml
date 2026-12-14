@@ -1,0 +1,10 @@
+# Operating Profile: Remote (PC CLI/Studio connected to remote Raspberry Pi runtime)
+schema_version: "1.0.0"
+profile: "remote"
+description: "Client-side profile targeting a remote Xerxes backend runtime over HTTP/WebSocket."
+hal_backend: "remote"
+simulated: false
+allow_physical_hardware: false
+remote:
+  base_url: "http://127.0.0.1:8000"
+  timeout_s: 5.0

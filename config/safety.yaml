@@ -1,0 +1,16 @@
+# Safety Supervisor Configuration
+schema_version: "1.0.0"
+
+safety:
+  initial_state: "DISARMED"
+  require_explicit_arm: true
+  allow_auto_arm_on_connect: false
+  require_calibration_for_hardware: true
+  command_watchdog_timeout_ms: 500
+  stale_command_max_age_ms: 250
+  heartbeat_interval_ms: 1000
+  stop_modes:
+    software_stop: "Cancel active trajectory and hold current safe state"
+    controlled_stop: "Decelerate joints smoothly to safe hold pose"
+    actuator_power_isolation: "Cut PWM output / disable servo bus power"
+    physical_emergency_stop: "Hardware E-stop circuit open; manual reset required"

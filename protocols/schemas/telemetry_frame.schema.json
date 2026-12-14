@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Xerxes Telemetry Frame",
+  "type": "object",
+  "required": ["protocol_version", "sequence", "timestamp_utc", "simulated", "robot_state", "joints"],
+  "properties": {
+    "protocol_version": { "type": "string", "const": "1.0.0" },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "timestamp_utc": { "type": "string", "format": "date-time" },
+    "profile": { "type": "string" },
+    "backend": { "type": "string" },
+    "simulated": { "type": "boolean" },
+    "robot_state": {
+      "type": "string",
+      "enum": ["OFFLINE", "CONNECTED", "DISARMED", "ARMED", "EXECUTING", "STOPPING", "FAULT"]
+    },
+    "joints": {
+      "type": "array",
+      "minItems": 22,
+      "maxItems": 22
+    }
+  }
+}

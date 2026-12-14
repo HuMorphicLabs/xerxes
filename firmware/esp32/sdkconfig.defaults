@@ -1,0 +1,3 @@
+# ESP32 FreeRTOS Real-Time Controller Defaults (Phase 1 Placeholder)
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192

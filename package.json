@@ -1,0 +1,22 @@
+{
+  "name": "xerxes-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter xerxes-studio dev",
+    "build": "pnpm --filter xerxes-studio build",
+    "lint": "pnpm --filter xerxes-studio lint",
+    "typecheck": "pnpm --filter xerxes-studio typecheck",
+    "test": "pnpm --filter xerxes-studio test",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,css,json,md}\" \"design/**/*.{json,md}\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,css,json,md}\" \"design/**/*.{json,md}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2"
+  }
+}

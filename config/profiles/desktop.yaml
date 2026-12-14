@@ -1,0 +1,12 @@
+# Operating Profile: Desktop (PC directly connected to LSC-24CH over USB-Serial)
+schema_version: "1.0.0"
+profile: "desktop"
+description: "Direct PC-to-LSC-24CH bench control (disabled until calibration and LSC driver verification)."
+hal_backend: "lsc24"
+simulated: false
+allow_physical_hardware: false
+telemetry_rate_hz: 10
+diagnostics_rate_hz: 1
+serial:
+  port: null
+  baudrate: 9600

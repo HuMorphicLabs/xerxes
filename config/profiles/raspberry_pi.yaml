@@ -1,0 +1,13 @@
+# Operating Profile: Raspberry Pi (Onboard Pi 5 8GB hardware control)
+schema_version: "1.0.0"
+profile: "raspberry_pi"
+description: "Onboard Raspberry Pi 5 controller with LSC-24CH, ICM-20948 IMU, and systemd journald."
+hal_backend: "lsc24"
+simulated: false
+allow_physical_hardware: false
+telemetry_rate_hz: 20
+diagnostics_rate_hz: 1
+systemd_journal: true
+serial:
+  port: null
+  baudrate: 9600

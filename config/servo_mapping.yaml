@@ -1,0 +1,29 @@
+# Hiwonder LSC-24CH Servo Channel Mapping
+# IMPORTANT: Channels are unassigned (null) until physically wired and verified.
+schema_version: "1.0.0"
+controller: "lsc24ch"
+verified: false
+
+mapping:
+  left_hip_yaw: null
+  left_hip_roll: null
+  left_hip_pitch: null
+  left_knee_pitch: null
+  left_ankle_pitch: null
+  left_ankle_roll: null
+  right_hip_yaw: null
+  right_hip_roll: null
+  right_hip_pitch: null
+  right_knee_pitch: null
+  right_ankle_pitch: null
+  right_ankle_roll: null
+  left_shoulder_pitch: null
+  left_shoulder_roll: null
+  left_elbow_pitch: null
+  right_shoulder_pitch: null
+  right_shoulder_roll: null
+  right_elbow_pitch: null
+  waist_yaw: null
+  neck_yaw: null
+  neck_pitch: null
+  neck_roll: null

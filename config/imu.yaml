@@ -1,0 +1,11 @@
+# ICM-20948 9-Axis IMU Configuration (Reserved for Raspberry Pi / ESP32 phases)
+schema_version: "1.0.0"
+
+imu:
+  sensor: "icm_20948"
+  bus_type: "i2c"
+  i2c_bus: null
+  i2c_address: null
+  target_sample_rate_hz: 200
+  orientation_convention: "ENU"
+  enabled: false

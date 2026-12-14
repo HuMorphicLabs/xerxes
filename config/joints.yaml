@@ -1,0 +1,172 @@
+# Xerxes 22-DOF Joint Topology Definition
+# NOTE: Mechanical limits, directions, and servo channels are intentionally null
+# until imported from verified CAD/Webots geometry and physical calibration.
+schema_version: "1.0.0"
+config_status: "uncalibrated_topology"
+
+joints:
+  # Left Leg (6 DOF)
+  - name: "left_hip_yaw"
+    group: "left_leg"
+    index: 0
+    axis: "yaw"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "left_hip_roll"
+    group: "left_leg"
+    index: 1
+    axis: "roll"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "left_hip_pitch"
+    group: "left_leg"
+    index: 2
+    axis: "pitch"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "left_knee_pitch"
+    group: "left_leg"
+    index: 3
+    axis: "pitch"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "left_ankle_pitch"
+    group: "left_leg"
+    index: 4
+    axis: "pitch"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "left_ankle_roll"
+    group: "left_leg"
+    index: 5
+    axis: "roll"
+    direction: null
+    limits_deg: null
+    calibrated: false
+
+  # Right Leg (6 DOF)
+  - name: "right_hip_yaw"
+    group: "right_leg"
+    index: 6
+    axis: "yaw"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "right_hip_roll"
+    group: "right_leg"
+    index: 7
+    axis: "roll"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "right_hip_pitch"
+    group: "right_leg"
+    index: 8
+    axis: "pitch"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "right_knee_pitch"
+    group: "right_leg"
+    index: 9
+    axis: "pitch"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "right_ankle_pitch"
+    group: "right_leg"
+    index: 10
+    axis: "pitch"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "right_ankle_roll"
+    group: "right_leg"
+    index: 11
+    axis: "roll"
+    direction: null
+    limits_deg: null
+    calibrated: false
+
+  # Left Arm (3 DOF)
+  - name: "left_shoulder_pitch"
+    group: "left_arm"
+    index: 12
+    axis: "pitch"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "left_shoulder_roll"
+    group: "left_arm"
+    index: 13
+    axis: "roll"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "left_elbow_pitch"
+    group: "left_arm"
+    index: 14
+    axis: "pitch"
+    direction: null
+    limits_deg: null
+    calibrated: false
+
+  # Right Arm (3 DOF)
+  - name: "right_shoulder_pitch"
+    group: "right_arm"
+    index: 15
+    axis: "pitch"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "right_shoulder_roll"
+    group: "right_arm"
+    index: 16
+    axis: "roll"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "right_elbow_pitch"
+    group: "right_arm"
+    index: 17
+    axis: "pitch"
+    direction: null
+    limits_deg: null
+    calibrated: false
+
+  # Waist (1 DOF)
+  - name: "waist_yaw"
+    group: "waist"
+    index: 18
+    axis: "yaw"
+    direction: null
+    limits_deg: null
+    calibrated: false
+
+  # Neck (3 DOF)
+  - name: "neck_yaw"
+    group: "neck"
+    index: 19
+    axis: "yaw"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "neck_pitch"
+    group: "neck"
+    index: 20
+    axis: "pitch"
+    direction: null
+    limits_deg: null
+    calibrated: false
+  - name: "neck_roll"
+    group: "neck"
+    index: 21
+    axis: "roll"
+    direction: null
+    limits_deg: null
+    calibrated: false

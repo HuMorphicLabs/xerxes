@@ -1,0 +1,21 @@
+# Network & Transport Configuration
+schema_version: "1.0.0"
+
+api:
+  host: "127.0.0.1"
+  port: 8000
+  api_prefix: "/api/v1"
+  protocol_version: "1.0.0"
+
+websocket:
+  telemetry_hz: 25
+  diagnostics_hz: 1
+  heartbeat_interval_s: 2.0
+  client_timeout_s: 10.0
+  outbound_queue_maxsize: 64
+  control_queue_maxsize: 32
+
+cors:
+  allowed_origins:
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"

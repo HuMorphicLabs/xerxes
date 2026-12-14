@@ -1,0 +1,5 @@
+{
+  "defaultTheme": "dark",
+  "supportedThemes": ["dark", "light"],
+  "storageKey": "xerxes-studio-theme"
+}

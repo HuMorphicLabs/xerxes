@@ -1,0 +1,32 @@
+# Servo Calibration Metadata
+# IMPORTANT: Do not invent pulse widths, offsets, or limits.
+# Physical actuator motion is blocked while calibrated is false.
+schema_version: "1.0.0"
+calibrated: false
+last_verified_utc: null
+calibration_operator: null
+
+# Map joint_name -> { neutral_pulse_us, min_pulse_us, max_pulse_us, offset_deg, verified }
+joints:
+  left_hip_yaw: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_hip_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_hip_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_knee_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_ankle_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_ankle_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_hip_yaw: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_hip_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_hip_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_knee_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_ankle_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_ankle_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_shoulder_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_shoulder_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_elbow_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_shoulder_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_shoulder_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_elbow_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  waist_yaw: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  neck_yaw: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  neck_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  neck_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }

@@ -1,0 +1,8 @@
+# Gait & Locomotion Parameters (Reserved for future locomotion phase)
+schema_version: "1.0.0"
+
+gait:
+  enabled: false
+  target_balance_loop_hz: 150
+  target_lsc24_command_rate_hz: 10
+  planner: "unconfigured"

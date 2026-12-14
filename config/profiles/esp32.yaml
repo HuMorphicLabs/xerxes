@@ -1,0 +1,12 @@
+# Operating Profile: ESP32 (Reserved for future real-time microcontroller bridge)
+schema_version: "1.0.0"
+profile: "esp32"
+description: "Reserved profile for future ESP32 FreeRTOS real-time actuator & sensor bridge."
+hal_backend: "esp32"
+simulated: false
+allow_physical_hardware: false
+telemetry_rate_hz: 30
+diagnostics_rate_hz: 1
+esp32:
+  transport: "serial_or_udp"
+  endpoint: null

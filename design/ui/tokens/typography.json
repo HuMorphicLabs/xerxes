@@ -1,0 +1,12 @@
+{
+  "fontFamilySans": "'Inter', system-ui, -apple-system, sans-serif",
+  "fontFamilyMono": "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+  "scale": {
+    "xs": "0.75rem",
+    "sm": "0.8125rem",
+    "base": "0.875rem",
+    "lg": "1rem",
+    "xl": "1.25rem"
+  },
+  "numeric": "tabular-nums"
+}

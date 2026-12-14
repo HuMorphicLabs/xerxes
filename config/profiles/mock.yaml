@@ -1,0 +1,9 @@
+# Operating Profile: Mock (Software development without hardware)
+schema_version: "1.0.0"
+profile: "mock"
+description: "Synthetic telemetry and kinematics simulation without hardware."
+hal_backend: "mock"
+simulated: true
+allow_physical_hardware: false
+telemetry_rate_hz: 25
+diagnostics_rate_hz: 1

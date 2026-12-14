@@ -1,0 +1,10 @@
+{
+  "unit": "4px",
+  "topBarHeight": "48px",
+  "sidebarWidth": "220px",
+  "sidebarCollapsedWidth": "56px",
+  "inspectorWidth": "320px",
+  "bottomDockHeight": "220px",
+  "radiusSm": "4px",
+  "radiusMd": "6px"
+}

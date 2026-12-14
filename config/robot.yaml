@@ -1,0 +1,31 @@
+# Xerxes Humanoid Robot Master Configuration
+schema_version: "1.0.0"
+
+robot:
+  name: "Xerxes"
+  model: "xerxes-humanoid-22dof"
+  dof_total: 22
+  kinematic_groups:
+    left_leg: 6
+    right_leg: 6
+    left_arm: 3
+    right_arm: 3
+    waist: 1
+    neck: 3
+
+hardware:
+  servo_controller:
+    type: "hiwonder_lsc24ch"
+    channels_supported: 24
+    configured_channels: 22
+    # Hardware communication remains disabled until calibrated and verified.
+    enabled: false
+  compute:
+    onboard: "raspberry_pi_5_8gb"
+    future_realtime_mcu: "esp32"
+  imu:
+    model: "icm_20948"
+    axes: 9
+  external_feedback:
+    position_feedback_installed: false
+    planned_channels: 22

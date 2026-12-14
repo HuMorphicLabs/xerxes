@@ -1,0 +1,26 @@
+[Unit]
+Description=Xerxes 22-DOF Humanoid Robot Runtime
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xerxes
+Group=xerxes
+WorkingDirectory=/opt/xerxes
+Environment=XERXES_PROFILE=raspberry_pi
+Environment=XERXES_LOG_FORMAT=json
+EnvironmentFile=-/opt/xerxes/.env
+ExecStart=/opt/xerxes/.venv/bin/xerxes start --profile raspberry_pi --host 0.0.0.0 --port 8000
+Restart=on-failure
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=xerxes
+
+# Resource and safety hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

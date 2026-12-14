@@ -1,0 +1,19 @@
+# Logging & Diagnostics Configuration
+schema_version: "1.0.0"
+
+logging:
+  level: "INFO"
+  format: "console"
+  utc_timestamps: true
+  file_enabled: true
+  log_dir: "runtime/logs"
+  log_filename: "xerxes.log.jsonl"
+  max_bytes: 5242880
+  backup_count: 5
+  live_stream_buffer_size: 256
+  redact_keys:
+    - "token"
+    - "password"
+    - "secret"
+    - "authorization"
+    - "api_key"
