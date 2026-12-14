@@ -75,7 +75,7 @@ database = [
 ]
 audio = [
   "sounddevice>=0.5.1",
-  "soundfile>=0.12.1",
+  "soundfile>=0.14.0",
 ]
 native = [
   "pybind11>=2.13.6",
