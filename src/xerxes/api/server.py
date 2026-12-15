@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from xerxes import __version__
-from xerxes.api.routes import safety, system, ws
+from xerxes.api.routes import motion, safety, system, ws
 from xerxes.configuration.settings import XerxesSettings
 from xerxes.runtime.orchestrator import RuntimeOrchestrator
 from xerxes.telemetry.logging import configure_logging
@@ -55,6 +55,7 @@ def create_app(settings: XerxesSettings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
+    app.include_router(motion.router)
     app.include_router(system.router)
     app.include_router(safety.router)
     app.include_router(ws.router)

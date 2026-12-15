@@ -83,9 +83,9 @@ bash deployment/raspberry_pi/setup.sh
    uv run xerxes doctor
    uv run xerxes config validate
    ```
-2. **Start the mock backend runtime (starts `DISARMED`):**
+2. **Start the desktop runtime offline, then choose your adapter in Calibration**
    ```bash
-   uv run xerxes start --profile mock
+   uv run xerxes start --profile desktop
    ```
 3. **Start Xerxes Studio in another terminal:**
    ```bash
@@ -103,7 +103,7 @@ bash deployment/raspberry_pi/setup.sh
 | --- | --- | --- |
 | `mock` | Synthetic 22-DOF telemetry without hardware | Active |
 | `webots` | Webots physics simulation bridge | Reserved (Phase 2) |
-| `desktop` | Direct PC-to-LSC-24CH bench control | Disabled until calibrated |
+| `desktop` | Direct PC-to-LSC-24CH bench control | Individual disarmed tests, verified calibration required for playback |
 | `raspberry_pi` | Onboard Raspberry Pi 5 control | Disabled until calibrated |
 | `remote` | Client CLI/Studio targeting remote runtime | Supported for status/logs |
 | `esp32` | Real-time ESP32 bridge | Reserved (Future) |

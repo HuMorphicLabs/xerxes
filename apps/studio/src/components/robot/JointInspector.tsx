@@ -6,7 +6,7 @@ export function JointInspector() {
   const joint = joints.find((j) => j.name === selectedJointName) ?? joints[0];
 
   return (
-    <aside className="w-80 bg-surface border-l border-borderSubtle p-4 hidden xl:flex flex-col gap-4 shrink-0 overflow-y-auto">
+    <aside className="w-full bg-surface p-4 flex flex-col gap-4 shrink-0 overflow-y-auto">
       <div>
         <h2 className="text-xs font-semibold uppercase tracking-wider text-textSecondary">
           Joint Inspector

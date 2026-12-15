@@ -1,20 +1,31 @@
-"""Placeholder Hiwonder LSC-24CH HAL backend (physical hardware disabled in Phase 1)."""
+"""LSC serial HAL. Disarmed until explicit runtime authorization.."""
 
 from __future__ import annotations
 
+import struct
+
+import serial
+
 from xerxes.configuration.settings import RobotConfigBundle
 from xerxes.hal.capabilities import BackendCapabilities
+from xerxes.hal.interfaces.actuator import JointStateSnapshot
+from xerxes.hal.interfaces.imu import ImuSample
 from xerxes.hal.interfaces.robot import DiscoveredDevice, RobotBackend, RobotTelemetrySample
 from xerxes.safety.states import StopMode
+from xerxes.safety.supervisor import SafetyBlockedError
 
 
 class Lsc24RobotBackend(RobotBackend):
-    """Reserved HAL backend for Hiwonder LSC-24CH serial servo controller."""
+    """Serial HAL backend for Hiwonder LSC-24CH serial servo controller."""
 
     def __init__(self, config: RobotConfigBundle) -> None:
+        self.config = config
+        self.port: serial.Serial | None = None
+        self.armed = False
+        self.commanded: dict[str, float] = {}
         self._capabilities = BackendCapabilities(
             backend_id="lsc24",
-            display_name="Hiwonder LSC-24CH (Hardware Disabled in Phase 1)",
+            display_name="Hiwonder LSC-24CH",
             profile=config.profile_config.profile.value,
             simulated=False,
             hardware_connected=False,
@@ -24,12 +35,10 @@ class Lsc24RobotBackend(RobotBackend):
             supports_imu=False,
             supported_stop_modes=[
                 StopMode.SOFTWARE_STOP,
-                StopMode.ACTUATOR_POWER_ISOLATION,
-                StopMode.PHYSICAL_EMERGENCY_STOP,
             ],
             dof_count=config.dof_total,
             target_command_rate_hz=10.0,
-            notes="Physical serial servo transmission is intentionally disabled in Phase 1.",
+            notes="Commanded angles only. Software stop cancels future frames.",
         )
 
     @property
@@ -37,24 +46,129 @@ class Lsc24RobotBackend(RobotBackend):
         return self._capabilities
 
     async def connect(self) -> None:
-        raise NotImplementedError(
-            "Lsc24RobotBackend physical control is disabled until calibration is verified."
-        )
+        profile = self.config.profile_config
+        port = profile.serial.get("port")
+        if not profile.allow_physical_hardware or not isinstance(port, str) or not port:
+            raise NotImplementedError("Desktop serial port or hardware permission missing")
+        self.port = serial.Serial(port, 9600, write_timeout=0.2)
+        self._capabilities = self._capabilities.model_copy(update={"hardware_connected": True})
 
     async def disconnect(self) -> None:
-        return None
+        await self.disarm()
+        if self.port:
+            self.port.close()
+            self.port = None
+        self._capabilities = self._capabilities.model_copy(update={"hardware_connected": False})
 
     async def arm(self) -> None:
-        raise NotImplementedError("Lsc24RobotBackend physical arming is disabled in Phase 1.")
+        channels = [c for c in self.config.servo_mapping.values() if c is not None]
+        if (
+            not self.port
+            or not self.config.calibrated
+            or not self.config.mapping_verified
+            or not channels
+            or len(set(channels)) != len(channels)
+        ):
+            raise SafetyBlockedError("Check serial connection, calibration and unique LSC IDs")
+        self.armed = True
 
     async def disarm(self) -> None:
-        return None
+        self.armed = False
 
-    async def stop(self, mode: StopMode) -> None:  # noqa: ARG002
-        return None
+    async def stop(self, _mode: StopMode) -> None:
+        await self.disarm()
+
+    def bench_pulse(self, name: str, channel: int, pulse: int) -> None:
+        """One timed pulse authorization, independent of whole-robot playback."""
+        if (
+            self.armed
+            or not self.port
+            or not self.config.profile_config.allow_physical_hardware
+            or not 1 <= channel <= 24
+            or not 500 <= pulse <= 2500
+        ):
+            raise ValueError("Bench test requires a connected, idle LSC and valid channel")
+        self._write_single(name, channel, pulse)
+
+    def test_servo(self, name: str, pulse: int) -> None:
+        channel = self.config.servo_mapping[name]
+        entry = self.config.calibration_entries[name]
+        low, mid, high = entry.min_pulse_us, entry.neutral_pulse_us, entry.max_pulse_us
+        if (
+            not self.armed
+            or not self.port
+            or not entry.verified
+            or channel is None
+            or low is None
+            or mid is None
+            or high is None
+            or not 500 <= low < mid < high <= 2500
+            or not low <= pulse <= high
+        ):
+            raise ValueError("Servo test unavailable")
+        self._write_single(name, channel, pulse)
+
+    def _write_single(self, name: str, channel: int, pulse: int) -> None:
+        if not self.port:
+            raise ValueError("LSC disconnected")
+        frame = struct.pack("<BBBBBHBH", 85, 85, 8, 3, 1, 1000, channel, pulse)
+        if self.port.write(frame) != len(frame):
+            raise OSError("Incomplete LSC test frame")
+        self.commanded.pop(name, None)
+
+    def packet(self, targets: dict[str, float], duration: int) -> bytes:
+        if not targets or not 100 <= duration <= 30000:
+            raise ValueError("Invalid pose or duration")
+        frame = bytearray(
+            struct.pack("<BBBBBH", 85, 85, 5 + 3 * len(targets), 3, len(targets), duration)
+        )
+        for name, angle in targets.items():
+            entry = self.config.calibration_entries[name]
+            channel = self.config.servo_mapping[name]
+            angles = entry.angles_deg
+            low, mid, high = entry.min_pulse_us, entry.neutral_pulse_us, entry.max_pulse_us
+            if (
+                not entry.verified
+                or channel is None
+                or not 1 <= channel <= 24
+                or not angles
+                or not angles[0] < angles[1] < angles[2]
+                or not angles[0] <= angle <= angles[2]
+                or low is None
+                or mid is None
+                or high is None
+                or not 500 <= low < mid < high <= 2500
+            ):
+                raise ValueError(f"{name}: verify channel, angles and PWM anchors")
+            end, pulse = (angles[0], low) if angle < angles[1] else (angles[2], high)
+            target = round(mid + (angle - angles[1]) * (pulse - mid) / (end - angles[1]))
+            frame.extend(struct.pack("<BH", channel, target))
+        return bytes(frame)
+
+    def move(self, logical: dict[str, float], targets: dict[str, float], duration: int) -> None:
+        if not self.armed or not self.port:
+            raise SafetyBlockedError("LSC disarmed")
+        frame = self.packet(targets, duration)
+        if self.port.write(frame) != len(frame):
+            raise OSError("Incomplete LSC frame")
+        self.commanded.update(logical)
 
     async def read_telemetry(self) -> RobotTelemetrySample:
-        raise NotImplementedError("Lsc24RobotBackend is disabled in Phase 1.")
+        joints = [
+            JointStateSnapshot(
+                name=j.name,
+                group=j.group,
+                index=j.index,
+                axis=j.axis,
+                commanded_deg=self.commanded.get(j.name),
+                calibrated=j.calibrated,
+                servo_channel=self.config.servo_mapping.get(j.name),
+            )
+            for j in self.config.joints
+        ]
+        return RobotTelemetrySample(
+            backend_id="lsc24", simulated=False, joints=joints, imu=ImuSample()
+        )
 
     async def discover_devices(self) -> list[DiscoveredDevice]:
         return []

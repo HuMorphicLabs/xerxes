@@ -1,11 +1,21 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi, afterEach } from "vitest";
 import { AppRoutes } from "@/App";
 import { useStudioStore } from "@/stores/studioStore";
 
 describe("Xerxes Studio shell", () => {
-  it("renders navigation shell, simulated badge, stop control, and theme toggle", () => {
+  afterEach(() => { vi.unstubAllGlobals() });
+  it("renders navigation shell, simulated badge, stop control, and theme toggle", async () => {
+    let port: string | null = null;
+    vi.stubGlobal("confirm", () => true);
+    vi.stubGlobal("fetch", async (url: string, options?: RequestInit) => {
+      if (options?.method === "PUT") port = JSON.parse(String(options.body)).port;
+      const result = url.endsWith("devices")
+        ? {devices:[{kind:"serial_port",port:"COM17",description:"USB adapter"}]}
+        : {backend:port?"lsc24":"mock", physical:!!port, connected:!!port, port};
+      return {ok:true, json: async () => result};
+    });
     useStudioStore.setState({
       theme: "dark",
       connectionStatus: "connected",
@@ -43,6 +53,18 @@ describe("Xerxes Studio shell", () => {
     expect(screen.getByRole("button", { name: /stop/i })).toBeInTheDocument();
     expect(screen.getByText("Unavailable")).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: "Verified" }));
+    expect(screen.getByText("No matching joints")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Pending" }));
+    fireEvent.click(screen.getByRole("button", { name: /left hip pitch/i }));
+    expect(screen.getByText("Joint Inspector")).toBeInTheDocument();
+    await screen.findByText("Serial disconnected");
+    expect(screen.queryByText("Mock")).toBeNull();
+    fireEvent.change(screen.getByLabelText("LSC serial port"), {target:{value:"COM17"}});
+    fireEvent.click(screen.getByText("Connect LSC-24CH"));
+    await screen.findByText("LSC-24CH / COM17 / 9600 baud");
+    fireEvent.click(screen.getByText("Disconnect"));
+    await screen.findByText("Serial disconnected");
     const themeBtn = screen.getByRole("button", { name: /toggle color theme/i });
     fireEvent.click(themeBtn);
     expect(useStudioStore.getState().theme).toBe("light");

@@ -1,4 +1,12 @@
-import { Moon, OctagonAlert, ShieldCheck, ShieldOff, Sun, Wifi, WifiOff } from "lucide-react";
+import {
+  Moon,
+  OctagonAlert,
+  ShieldCheck,
+  ShieldOff,
+  Sun,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
 import { useState } from "react";
 import { useStudioStore } from "@/stores/studioStore";
 import { postSafetyAction } from "@/transport/client";
@@ -13,6 +21,7 @@ export function TopBar() {
   const robotState = useStudioStore((s) => s.robotState);
   const armed = useStudioStore((s) => s.armed);
   const simulated = useStudioStore((s) => s.simulated);
+  const calibrated = useStudioStore((s) => s.calibrated);
   const [busy, setBusy] = useState(false);
 
   const handleArmToggle = async () => {
@@ -40,7 +49,9 @@ export function TopBar() {
   return (
     <header className="h-12 bg-surface border-b border-borderSubtle px-4 flex items-center justify-between gap-3 shrink-0">
       <div className="flex items-center gap-3 min-w-0">
-        <span className="font-semibold tracking-wider text-sm text-textPrimary">XERXES STUDIO</span>
+        <span className="font-semibold tracking-wider text-sm text-textPrimary">
+          XERXES STUDIO
+        </span>
         <span className="px-2 py-0.5 rounded text-xs font-mono bg-elevated border border-borderSubtle text-accent uppercase">
           {profile}
         </span>
@@ -64,8 +75,10 @@ export function TopBar() {
           ) : (
             <WifiOff className="w-3.5 h-3.5 text-warning" />
           )}
-          <span className="capitalize">{connectionStatus}</span>
-          {latencyMs !== null && <span className="text-textMuted">{latencyMs} ms</span>}
+          <span className="capitalize">Runtime {connectionStatus}</span>
+          {latencyMs !== null && (
+            <span className="text-textMuted">{latencyMs} ms</span>
+          )}
         </div>
 
         <div
@@ -84,7 +97,20 @@ export function TopBar() {
         <button
           type="button"
           onClick={handleArmToggle}
-          disabled={busy || connectionStatus !== "connected"}
+          title={
+            armed
+              ? "Disarm"
+              : "Connect the LSC and verify calibration before arming"
+          }
+          disabled={
+            busy ||
+            connectionStatus !== "connected" ||
+            (!armed &&
+              (simulated ||
+                backend !== "lsc24" ||
+                robotState !== "DISARMED" ||
+                !calibrated))
+          }
           className="px-2.5 py-1 rounded text-xs font-medium bg-elevated hover:bg-borderSubtle border border-borderSubtle disabled:opacity-50 flex items-center gap-1.5"
         >
           {armed ? (
@@ -115,7 +141,11 @@ export function TopBar() {
           aria-label="Toggle color theme"
           className="p-1.5 rounded bg-elevated border border-borderSubtle text-textSecondary hover:text-textPrimary"
         >
-          {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          {theme === "dark" ? (
+            <Sun className="w-4 h-4" />
+          ) : (
+            <Moon className="w-4 h-4" />
+          )}
         </button>
       </div>
     </header>

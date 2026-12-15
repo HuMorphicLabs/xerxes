@@ -7,7 +7,6 @@ from collections.abc import Callable
 from serial.tools import list_ports
 
 from xerxes.configuration.settings import RobotConfigBundle
-from xerxes.hal.backends.esp32 import Esp32RobotBackend
 from xerxes.hal.backends.lsc24 import Lsc24RobotBackend
 from xerxes.hal.backends.mock import MockRobotBackend
 from xerxes.hal.backends.webots import WebotsRobotBackend
@@ -47,7 +46,6 @@ def create_default_registry() -> BackendRegistry:
     registry.register("mock", MockRobotBackend)
     registry.register("webots", WebotsRobotBackend)
     registry.register("lsc24", Lsc24RobotBackend)
-    registry.register("esp32", Esp32RobotBackend)
     return registry
 
 

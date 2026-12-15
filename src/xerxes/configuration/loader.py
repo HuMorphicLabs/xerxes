@@ -65,18 +65,24 @@ def load_robot_config(
     raw_mapping = mapping_raw.get("mapping", {})
     if not isinstance(raw_mapping, dict):
         raise ConfigValidationError("servo_mapping.yaml 'mapping' must be a mapping")
+    actuators = [name for name in names if name not in ("neck_pitch", "neck_roll")] + [
+        "neck_left",
+        "neck_right",
+    ]
     servo_mapping: dict[str, int | None] = {}
-    for joint_name in names:
+    for joint_name in actuators:
         if joint_name not in raw_mapping:
             raise ConfigValidationError(f"Joint '{joint_name}' missing from servo_mapping.yaml")
         val = raw_mapping[joint_name]
-        servo_mapping[joint_name] = int(val) if val is not None else None
+        if val is not None and (type(val) is not int or not 1 <= val <= 24):
+            raise ConfigValidationError(f"Invalid LSC ID for {joint_name}")
+        servo_mapping[joint_name] = val
 
     raw_cal_joints = cal_raw.get("joints", {})
     if not isinstance(raw_cal_joints, dict):
         raise ConfigValidationError("calibration.yaml 'joints' must be a mapping")
     calibration_entries: dict[str, JointCalibrationEntry] = {}
-    for joint_name in names:
+    for joint_name in actuators:
         if joint_name not in raw_cal_joints:
             raise ConfigValidationError(f"Joint '{joint_name}' missing from calibration.yaml")
         calibration_entries[joint_name] = JointCalibrationEntry.model_validate(
@@ -88,12 +94,13 @@ def load_robot_config(
     api_section = network_raw.get("api", {})
     cors_section = network_raw.get("cors", {})
 
-    return RobotConfigBundle(
+    bundle = RobotConfigBundle(
         robot_name=str(robot_section.get("name", "Xerxes")),
         robot_model=str(robot_section.get("model", "xerxes-humanoid-22dof")),
         dof_total=dof_total,
         joints=joints,
         calibrated=bool(cal_raw.get("calibrated", False)),
+        mapping_verified=mapping_raw.get("verified") is True,
         servo_mapping=servo_mapping,
         calibration_entries=calibration_entries,
         profile_config=profile_config,
@@ -109,6 +116,12 @@ def load_robot_config(
             safety_section.get("require_calibration_for_hardware", True)
         ),
     )
+
+    local=config_dir/"lsc.local.json"
+    if local.exists():
+        from xerxes.configuration.bench import Bench
+        Bench.model_validate_json(local.read_bytes()).apply(bundle)
+    return bundle
 
 
 def validate_all_profiles(config_dir: Path) -> list[OperatingProfile]:

@@ -1,0 +1,444 @@
+.rail > * {
+  background: linear-gradient(115deg, #ffffff12, #ffffff04);
+  backdrop-filter: blur(19px) saturate(155%);
+  border: 1px solid #ffffff15;
+  box-shadow:
+    inset 1px 1px 1px #ffffff24,
+    0 4px 20px #00000009;
+}
+.rail nav {
+  position: relative;
+  isolation: isolate;
+}
+.rail nav a.active,
+.rail nav a:is(:hover, :focus-visible) {
+  background: transparent;
+  box-shadow: none;
+}
+.rail nav:before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 6px auto auto 6px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fff4, #ffffff08 72%), var(--hover);
+  box-shadow:
+    inset 1px 1px 1px #ffffff50,
+    inset -1px -1px 1px #ffffff26,
+    0 2px 8px #0002;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1.25, 0.35, 1),
+    opacity 0.18s;
+  transform: translateY(calc(var(--slot, 0) * 36px));
+}
+.rail nav:not(:has(.active, :hover, :focus-visible)):before {
+  opacity: 0;
+}
+.rail nav a svg {
+  transition: transform 0.24s;
+}
+.rail nav a:hover svg {
+  transform: scale(1.1);
+}
+.rail .preview {
+  width: 164px;
+  border-radius: 18px;
+  padding: 6px 6px 12px;
+  font-size: 12px;
+  box-shadow:
+    inset 1px 1px 1px #fff2,
+    0 14px 28px #0002;
+  transition:
+    opacity 0.18s,
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0.18s;
+}
+.preview > span {
+  height: 84px;
+}
+.rail .preview svg {
+  width: 32px;
+  height: 32px;
+}
+.rail a:hover .preview > span > * {
+  animation: lift 0.36s ease-out;
+}
+@keyframes lift {
+  from {
+    opacity: 0.3;
+    transform: translateY(6px) scale(0.92);
+  }
+}
+.folders {
+  --tab: 0;
+  --count: 3;
+  max-width: 700px;
+  background: linear-gradient(110deg, #8881, #8882);
+  border-radius: 21px 28px 0 0;
+  isolation: isolate;
+}
+.folders:has(button:only-child) {
+  --count: 1;
+  width: 235px;
+}
+.folders:has(button:nth-child(2):last-child) {
+  --count: 2;
+  width: min(80%, 466px);
+}
+.folders:has(button:nth-child(2)[aria-pressed="true"]) {
+  --tab: 1;
+}
+.folders:has(button:nth-child(3)[aria-pressed="true"]) {
+  --tab: 2;
+}
+.folders:before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% / var(--count));
+  border-radius: 20px 20px 0 0;
+  background: var(--paper);
+  transform: translateX(calc(100% * var(--tab)));
+  transition: transform 0.32s cubic-bezier(0.22, 0.9, 0.3, 1);
+  box-shadow: 0 -6px 18px #00000005;
+}
+.folders button,
+.folders button[aria-pressed="true"] {
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  height: 44px;
+  transition:
+    color 0.18s,
+    transform 0.18s;
+}
+.folders button:not([aria-pressed="true"]):hover {
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+.folders button[aria-pressed="true"]:after,
+.folders button[aria-pressed="true"]:not(:first-child):before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: -19px;
+  width: 39px;
+  height: 44px;
+  background: var(--paper);
+  clip-path: path("M0 0 C20 0 20 44 39 44 L0 44 Z");
+  animation: lift 0.28s;
+}
+.folders button[aria-pressed="true"]:not(:first-child):before {
+  left: -19px;
+  scale: -1 1;
+}
+.folders button:active {
+  transform: scale(0.96);
+}
+.sheet,
+.overview #side {
+  animation: lift 0.26s ease-out;
+}
+@media (min-width: 681px) {
+  .fleet {
+    padding: 24px;
+    gap: 24px;
+    font-size: 12px;
+  }
+  .rail :is(a, button) {
+    width: 32px;
+    height: 32px;
+  }
+  .rail svg {
+    width: 16px;
+    height: 16px;
+  }
+  .fleet .workbench,
+  .fleet
+    .workbench
+    :is(button, .file, select, input:not([type="checkbox"], [type="range"])),
+  .strip,
+  .strip button,
+  .metric,
+  .rows button,
+  .dots button {
+    font-size: 12px;
+  }
+  .fleet
+    .workbench
+    :is(button, .file, select, input:not([type="checkbox"], [type="range"])),
+  .strip button,
+  .strip a {
+    padding: 7px 10px;
+  }
+  .fleet .workbench :is(h1, h2),
+  .strip h2 {
+    font-size: 14px;
+  }
+  .fleet .workbench header,
+  .fleet .workbench .panel > h2,
+  .fleet .workbench .library h2 {
+    padding: 7px 12px;
+  }
+  .fleet .workbench,
+  .fleet .workbench .workspace,
+  .metrics,
+  .kpis,
+  .sheet {
+    gap: 16px;
+  }
+  .sheet {
+    padding: 24px;
+  }
+  .strip {
+    min-height: 36px;
+    padding: 3px 4px 3px 12px;
+  }
+  .metric,
+  .solo .metric {
+    padding: 16px;
+    border-radius: 22px;
+    gap: 14px;
+    height: clamp(152px, 11.25vw, 200px);
+    min-height: 150px;
+    font-weight: 500;
+  }
+  .metric strong {
+    font-size: 25px;
+  }
+  .metric span svg {
+    padding: 8px;
+  }
+  .metric span svg + svg {
+    padding: 5px;
+  }
+  .box {
+    border-radius: 22px;
+    padding: 4px;
+  }
+  .dots {
+    padding: 18px 8px;
+    min-height: 174px;
+  }
+  .dots i {
+    mask-size: 8px 8px;
+  }
+  .rows button {
+    min-height: 60px;
+    padding: 10px 14px;
+  }
+  .fleet .workbench td,
+  .fleet .workbench th {
+    padding: 8px;
+  }
+  .console > header {
+    top: 5px;
+  }
+}
+@media (min-width: 1101px) {
+  .solo .metrics {
+    grid-template-columns: clamp(340px, 25vw, 440px) minmax(0, 1fr);
+  }
+}
+@media (max-width: 1279px) {
+  .console > header {
+    padding: 6px 10px;
+    border-radius: 24px;
+    background: var(--glass);
+    margin-bottom: 12px;
+  }
+  .folders {
+    max-width: 90%;
+  }
+}
+@media (max-width: 680px), (max-height: 630px) {
+  .rail nav:before {
+    display: none;
+  }
+  .rail nav a.active {
+    background: var(--chosen);
+    box-shadow: inset 1px 1px 1px #fff4;
+  }
+  .folders button {
+    font-size: 12px;
+  }
+  .folders {
+    max-width: 94%;
+  }
+}
+@media (max-height: 630px) and (min-width: 681px) {
+  .rail :is(a, button) {
+    height: min(7dvh, 32px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fleet *,
+  .fleet *:before,
+  .fleet *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.rail nav:has(a:nth-child(1).active) {
+  --slot: 0;
+}
+.rail nav:has(a:nth-child(2).active) {
+  --slot: 1;
+}
+.rail nav:has(a:nth-child(3).active) {
+  --slot: 2;
+}
+.rail nav:has(a:nth-child(4).active) {
+  --slot: 3;
+}
+.rail nav:has(a:nth-child(5).active) {
+  --slot: 4;
+}
+.rail nav:has(a:nth-child(6).active) {
+  --slot: 5;
+}
+.rail nav:has(a:nth-child(7).active) {
+  --slot: 6;
+}
+.rail nav:has(a:nth-child(8).active) {
+  --slot: 7;
+}
+.rail nav:has(a:nth-child(1):is(:hover, :focus-visible)) {
+  --slot: 0;
+}
+.rail nav:has(a:nth-child(2):is(:hover, :focus-visible)) {
+  --slot: 1;
+}
+.rail nav:has(a:nth-child(3):is(:hover, :focus-visible)) {
+  --slot: 2;
+}
+.rail nav:has(a:nth-child(4):is(:hover, :focus-visible)) {
+  --slot: 3;
+}
+.rail nav:has(a:nth-child(5):is(:hover, :focus-visible)) {
+  --slot: 4;
+}
+.rail nav:has(a:nth-child(6):is(:hover, :focus-visible)) {
+  --slot: 5;
+}
+.rail nav:has(a:nth-child(7):is(:hover, :focus-visible)) {
+  --slot: 6;
+}
+.rail nav:has(a:nth-child(8):is(:hover, :focus-visible)) {
+  --slot: 7;
+}
+.viewport {
+  position: relative;
+  height: clamp(300px, 43vh, 510px);
+  background:
+    radial-gradient(ellipse, #1cbaa819, transparent 70%),
+    radial-gradient(#8883 1px, transparent 1px) center/14px 14px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.viewport canvas:active {
+  cursor: grabbing;
+}
+.viewport span,
+.viewport [role="status"] {
+  position: absolute;
+  background: var(--soft);
+  padding: 5px 10px;
+  border-radius: 14px;
+}
+.viewport span {
+  top: 6px;
+  left: 6px;
+  pointer-events: none;
+  text-transform: capitalize;
+  font-size: 12px;
+}
+.viewport [role="status"] {
+  left: 10%;
+  right: 10%;
+  top: 45%;
+  text-align: center;
+}
+.camera {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.fleet .workbench .camera [aria-pressed="true"] {
+  color: var(--status-healthy);
+}
+@media (max-width: 680px) {
+  .viewport {
+    height: 310px;
+  }
+}
+
+.fleet .workbench .viewport button.joint-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: none;
+  padding: 0;
+  width: 19px;
+  height: 19px;
+  background: transparent;
+  box-shadow: none;
+}
+.viewport .joint-pin:before {
+  display: block;
+  content: "";
+  width: 9px;
+  height: 9px;
+  margin: auto;
+  border-radius: 100%;
+  background: #00cabb;
+  box-shadow:
+    0 0 0 1px #10202d66,
+    0 0 8px #00cabb55;
+  transition: transform 0.15s;
+}
+.viewport .joint-pin[aria-pressed="true"]:before {
+  background: #ffd32f;
+  transform: scale(1.4);
+}
+.viewport .joint-pin:is(:hover, :focus-visible):before {
+  background: white;
+  transform: scale(1.55);
+}
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+.transport input {
+  flex: 1;
+  min-width: 0;
+}
+.viewport span {
+  z-index: 1;
+}
+
+.folders button[aria-pressed="true"]::after,
+.folders button[aria-pressed="true"]:not(:first-child)::before {
+  z-index: -1;
+  pointer-events: none;
+}
+@media (max-width: 680px) {
+  .folders button {
+    padding-inline: 5px;
+  }
+  .folders button[aria-pressed="true"]::after,
+  .folders button[aria-pressed="true"]:not(:first-child)::before {
+    display: none;
+  }
+}

@@ -53,6 +53,14 @@ class MockRobotBackend(RobotBackend):
     async def arm(self) -> None:
         self._armed = True
 
+    def preview_servo(self, name: str, angle: float) -> None:
+        self._commanded_deg[name] = angle
+
+    def move(self, logical: dict[str, float], _targets: dict[str, float], _duration: int) -> None:
+        if not self._armed:
+            raise RuntimeError("Mock disarmed")
+        self._commanded_deg.update(logical)
+
     async def disarm(self) -> None:
         self._armed = False
 
@@ -75,7 +83,7 @@ class MockRobotBackend(RobotBackend):
                     axis=joint.axis,
                     commanded_deg=self._commanded_deg.get(joint.name, 0.0),
                     measured_deg=None,
-                    estimated_deg=estimated,
+                    estimated_deg=self._commanded_deg[joint.name] if self._armed else estimated,
                     feedback_available=False,
                     calibrated=joint.calibrated,
                     limits_deg=joint.limits_deg,

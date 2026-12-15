@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import platform
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 
 from xerxes import PROTOCOL_VERSION, __version__
-from xerxes.api.dependencies import get_orchestrator
+from xerxes.api.dependencies import get_orchestrator, verify_control_token
 from xerxes.api.schemas import (
     CapabilitiesResponse,
     DeviceDiscoveryResponse,
@@ -136,3 +137,23 @@ async def diagnostics(
 ) -> DiagnosticsResponse:
     """Return latest host and runtime resource diagnostics."""
     return DiagnosticsResponse(diagnostics=orchestrator.latest_diagnostics())
+
+
+class ConnectionChoice(BaseModel):
+    port: str | None = Field(min_length=1, max_length=256)
+
+
+@router.get("/api/v1/connection", tags=["hardware"])
+async def connection(runtime: RuntimeOrchestrator = Depends(get_orchestrator)) -> dict[str, object]:
+    return runtime.connection()
+
+
+@router.put("/api/v1/connection", tags=["hardware"], dependencies=[Depends(verify_control_token)])
+async def switch(
+    choice: ConnectionChoice, runtime: RuntimeOrchestrator = Depends(get_orchestrator)
+) -> dict[str, object]:
+    try:
+        await runtime.switch_connection(choice.port)
+    except (ValueError, OSError, NotImplementedError) as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return runtime.connection()

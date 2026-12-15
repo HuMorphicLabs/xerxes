@@ -1,0 +1,531 @@
+{
+  "links": [
+    {
+      "name": "c_wst_yaw",
+      "parent": "pelvis",
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "pivot": [
+        3.0488e-09,
+        3.34292e-08,
+        0.0478001
+      ]
+    },
+    {
+      "name": "l_sho_pit",
+      "parent": "c_wst_yaw",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "pivot": [
+        0.0217434,
+        0.0898743,
+        0.1316
+      ]
+    },
+    {
+      "name": "l_sho_rol",
+      "parent": "l_sho_pit",
+      "axis": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0259452,
+        0.0263812,
+        2.63268e-08
+      ]
+    },
+    {
+      "name": "l_elb_pit",
+      "parent": "l_sho_rol",
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        3.21545e-07,
+        2.77556e-17,
+        -0.0747953
+      ]
+    },
+    {
+      "name": "r_sho_pit",
+      "parent": "c_wst_yaw",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "pivot": [
+        0.0196102,
+        -0.0925701,
+        0.1316
+      ]
+    },
+    {
+      "name": "r_sho_rol",
+      "parent": "r_sho_pit",
+      "axis": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        -0.025945,
+        -0.0263814,
+        1.33158e-07
+      ]
+    },
+    {
+      "name": "r_elb_pit",
+      "parent": "r_sho_rol",
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        -2.54919e-07,
+        -1.33411e-09,
+        -0.0747953
+      ]
+    },
+    {
+      "name": "l_hip_yaw",
+      "parent": "pelvis",
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "pivot": [
+        0.00376885,
+        0.0413285,
+        0.0
+      ]
+    },
+    {
+      "name": "l_hip_rol",
+      "parent": "l_hip_yaw",
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0264999,
+        -2.46912e-07,
+        -0.0279001
+      ]
+    },
+    {
+      "name": "l_hip_pit",
+      "parent": "l_hip_rol",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "pivot": [
+        -0.025937,
+        -0.0184001,
+        -0.0437999
+      ]
+    },
+    {
+      "name": "l_kne_pit",
+      "parent": "l_hip_pit",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "pivot": [
+        5.20417e-18,
+        0.0585,
+        -0.0758002
+      ]
+    },
+    {
+      "name": "l_ank_pit",
+      "parent": "l_kne_pit",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "pivot": [
+        1.71738e-16,
+        0.000749387,
+        -0.0648002
+      ]
+    },
+    {
+      "name": "l_ank_rol",
+      "parent": "l_ank_pit",
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        -0.0261635,
+        -0.0386006,
+        -0.0437995
+      ]
+    },
+    {
+      "name": "r_hip_yaw",
+      "parent": "pelvis",
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "pivot": [
+        -0.00376885,
+        -0.0413285,
+        5.55112e-17
+      ]
+    },
+    {
+      "name": "r_hip_rol",
+      "parent": "r_hip_yaw",
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        -0.0235001,
+        -3.40897e-07,
+        -0.0278999
+      ]
+    },
+    {
+      "name": "r_hip_pit",
+      "parent": "r_hip_rol",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "pivot": [
+        0.0251633,
+        -0.0386,
+        -0.0438
+      ]
+    },
+    {
+      "name": "r_kne_pit",
+      "parent": "r_hip_pit",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "pivot": [
+        -1.3288e-15,
+        0.000750064,
+        -0.0648001
+      ]
+    },
+    {
+      "name": "r_ank_pit",
+      "parent": "r_kne_pit",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "pivot": [
+        -1.61676e-15,
+        0.0585005,
+        -0.0757998
+      ]
+    },
+    {
+      "name": "r_ank_rol",
+      "parent": "r_ank_pit",
+      "axis": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0359371,
+        -0.0184,
+        -0.0438001
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "name": "pelvis",
+      "light": false,
+      "offset": 0,
+      "vertices": 1715,
+      "indices": 10746
+    },
+    {
+      "name": "pelvis",
+      "light": true,
+      "offset": 42072,
+      "vertices": 1435,
+      "indices": 9660
+    },
+    {
+      "name": "c_wst_yaw",
+      "light": false,
+      "offset": 78612,
+      "vertices": 1516,
+      "indices": 9714
+    },
+    {
+      "name": "head",
+      "light": true,
+      "offset": 116232,
+      "vertices": 8,
+      "indices": 36
+    },
+    {
+      "name": "c_wst_yaw",
+      "light": true,
+      "offset": 116400,
+      "vertices": 3042,
+      "indices": 20244
+    },
+    {
+      "name": "l_sho_pit",
+      "light": false,
+      "offset": 193392,
+      "vertices": 411,
+      "indices": 3048
+    },
+    {
+      "name": "l_sho_pit",
+      "light": true,
+      "offset": 204420,
+      "vertices": 928,
+      "indices": 5994
+    },
+    {
+      "name": "l_sho_rol",
+      "light": false,
+      "offset": 227544,
+      "vertices": 1967,
+      "indices": 12828
+    },
+    {
+      "name": "l_sho_rol",
+      "light": true,
+      "offset": 276804,
+      "vertices": 2192,
+      "indices": 16884
+    },
+    {
+      "name": "l_elb_pit",
+      "light": false,
+      "offset": 336876,
+      "vertices": 378,
+      "indices": 2562
+    },
+    {
+      "name": "l_elb_pit",
+      "light": true,
+      "offset": 346536,
+      "vertices": 2242,
+      "indices": 15510
+    },
+    {
+      "name": "r_sho_pit",
+      "light": false,
+      "offset": 404460,
+      "vertices": 411,
+      "indices": 3048
+    },
+    {
+      "name": "r_sho_pit",
+      "light": true,
+      "offset": 415488,
+      "vertices": 928,
+      "indices": 5994
+    },
+    {
+      "name": "r_sho_rol",
+      "light": false,
+      "offset": 438612,
+      "vertices": 1965,
+      "indices": 12810
+    },
+    {
+      "name": "r_sho_rol",
+      "light": true,
+      "offset": 487812,
+      "vertices": 2194,
+      "indices": 16890
+    },
+    {
+      "name": "r_elb_pit",
+      "light": false,
+      "offset": 547920,
+      "vertices": 379,
+      "indices": 2580
+    },
+    {
+      "name": "r_elb_pit",
+      "light": true,
+      "offset": 557628,
+      "vertices": 2235,
+      "indices": 15408
+    },
+    {
+      "name": "l_hip_yaw",
+      "light": true,
+      "offset": 615264,
+      "vertices": 1100,
+      "indices": 6942
+    },
+    {
+      "name": "l_hip_rol",
+      "light": false,
+      "offset": 642348,
+      "vertices": 645,
+      "indices": 4278
+    },
+    {
+      "name": "l_hip_rol",
+      "light": true,
+      "offset": 658644,
+      "vertices": 1906,
+      "indices": 12168
+    },
+    {
+      "name": "l_hip_pit",
+      "light": false,
+      "offset": 705852,
+      "vertices": 3097,
+      "indices": 19770
+    },
+    {
+      "name": "l_hip_pit",
+      "light": true,
+      "offset": 782556,
+      "vertices": 888,
+      "indices": 6108
+    },
+    {
+      "name": "l_kne_pit",
+      "light": false,
+      "offset": 805428,
+      "vertices": 1597,
+      "indices": 10218
+    },
+    {
+      "name": "l_kne_pit",
+      "light": true,
+      "offset": 845028,
+      "vertices": 1247,
+      "indices": 8316
+    },
+    {
+      "name": "l_ank_pit",
+      "light": false,
+      "offset": 876624,
+      "vertices": 636,
+      "indices": 4188
+    },
+    {
+      "name": "l_ank_pit",
+      "light": true,
+      "offset": 892632,
+      "vertices": 1909,
+      "indices": 12192
+    },
+    {
+      "name": "l_ank_rol",
+      "light": true,
+      "offset": 939924,
+      "vertices": 1599,
+      "indices": 10146
+    },
+    {
+      "name": "r_hip_yaw",
+      "light": true,
+      "offset": 979404,
+      "vertices": 1109,
+      "indices": 7008
+    },
+    {
+      "name": "r_hip_rol",
+      "light": false,
+      "offset": 1006728,
+      "vertices": 646,
+      "indices": 4290
+    },
+    {
+      "name": "r_hip_rol",
+      "light": true,
+      "offset": 1023060,
+      "vertices": 1922,
+      "indices": 12270
+    },
+    {
+      "name": "r_hip_pit",
+      "light": false,
+      "offset": 1070664,
+      "vertices": 1524,
+      "indices": 9678
+    },
+    {
+      "name": "r_hip_pit",
+      "light": true,
+      "offset": 1108308,
+      "vertices": 1259,
+      "indices": 8400
+    },
+    {
+      "name": "r_kne_pit",
+      "light": false,
+      "offset": 1140216,
+      "vertices": 3122,
+      "indices": 19848
+    },
+    {
+      "name": "r_kne_pit",
+      "light": true,
+      "offset": 1217376,
+      "vertices": 884,
+      "indices": 6084
+    },
+    {
+      "name": "r_ank_pit",
+      "light": false,
+      "offset": 1240152,
+      "vertices": 692,
+      "indices": 4518
+    },
+    {
+      "name": "r_ank_pit",
+      "light": true,
+      "offset": 1257492,
+      "vertices": 1922,
+      "indices": 12192
+    },
+    {
+      "name": "r_ank_rol",
+      "light": true,
+      "offset": 1304940,
+      "vertices": 1591,
+      "indices": 10146
+    }
+  ]
+}

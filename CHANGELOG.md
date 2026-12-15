@@ -1,5 +1,11 @@
 # Changelog
 
+## Desktop hardware workflow
+
+- Start offline, select a serial adapter in Calibration and test one channel while disarmed.
+- Create a single-joint exercise, preview held angles and edit timing in Motion Studio.
+- Use AI & Vision for local camera change detection and temporary scene classification.
+
 All notable changes to the Xerxes project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
@@ -18,3 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Created `design/ui/` design workspace with design tokens, wireframes, and full UI specifications for Xerxes Studio.
 - Initialized `apps/studio/` React + TypeScript + Vite + Tailwind CSS production shell.
 - Added cross-platform setup scripts, GitHub Actions CI workflows, ADRs (`0001`–`0007`), and `AGENTS.md`.
+
+## LSC desktop motion
+
+- Added workbook angles, coupled neck mixing, LSC serial frames and Studio pose playback. See ADR 0008.
+
+- Studio now supports local LSC calibration, individual pulse tests, relative-angle timelines, Webots pose previews, JSON exchange, IMU history and an operator guide.
+
+- Allow one confirmed LSC bench pulse with provisional bounds and per-actuator calibration saves while whole-body motion stays disarmed.
+
+- Overview now scans serial ports and switches between mock and LSC-24CH for the current session.

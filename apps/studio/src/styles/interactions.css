@@ -1,0 +1,474 @@
+/* Match the dashboard at native CSS pixel sizes. */
+@media (min-width: 1251px) {
+  .overview:not(.solo):not(.expanded) {
+    grid-template-columns: minmax(0, 1fr) 384px;
+  }
+  .overview .metrics {
+    grid-template-columns: 352px minmax(0, 1fr);
+  }
+  .overview .metric {
+    height: clamp(162px, calc(12vw - 11px), 190px);
+  }
+  .overview .performance .strip {
+    flex-wrap: nowrap;
+    font-size: 12px;
+  }
+  .overview .performance .strip a {
+    white-space: nowrap;
+  }
+  .overview .performance .strip h2 {
+    font-size: 14px;
+  }
+  .overview .performance .strip span {
+    font-size: 11px;
+  }
+}
+@media (min-width: 1280px) and (max-width: 1380px) {
+  .console > header > div:first-child > span:last-child {
+    font-size: 9px;
+    padding: 3px 5px;
+  }
+  .console > header > div:nth-child(2) > * {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+  .console
+    > header
+    > div:nth-child(2)
+    > div:first-child
+    span:last-child:not(:only-of-type) {
+    display: none;
+  }
+}
+.fleet .folders {
+  background: none;
+  border-radius: 0;
+  overflow: visible;
+}
+.fleet .folders:before {
+  display: none;
+}
+.fleet .folders button,
+.fleet .folders button[aria-pressed="true"] {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  border-radius: 0;
+  transition: color 0.24s;
+  transform: none;
+}
+.fleet .folders button:before,
+.fleet .folders button[aria-pressed="true"]:not(:first-child):before {
+  content: "";
+  position: absolute;
+  inset: 0 -20px;
+  display: block;
+  width: auto;
+  height: auto;
+  scale: 1;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--paper);
+  opacity: 0.37;
+  animation: none;
+  clip-path: none;
+  mask:
+    linear-gradient(black, black) center/calc(100% - 78px) 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 40 44' preserveAspectRatio='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 44C16 44 21 0 40 0V44Z'/%3E%3C/svg%3E")
+      left/40px 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 40 44' preserveAspectRatio='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0C19 0 24 44 40 44H0Z'/%3E%3C/svg%3E")
+      right/40px 100% no-repeat;
+  transition:
+    opacity 0.28s,
+    transform 0.28s cubic-bezier(0.18, 0.88, 0.32, 1),
+    background 0.22s;
+}
+.fleet .folders button:first-child:before {
+  left: 0;
+  border-top-left-radius: 20px;
+  mask:
+    linear-gradient(black, black) left/calc(100% - 39px) 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 40 44' preserveAspectRatio='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0C19 0 24 44 40 44H0Z'/%3E%3C/svg%3E")
+      right/40px 100% no-repeat;
+}
+.fleet .folders button:after {
+  display: none;
+}
+
+.fleet .folders button:not([aria-pressed="true"]):before {
+  opacity: 0;
+}
+.fleet .folders button:not([aria-pressed="true"]):hover:before {
+  opacity: 0.3;
+}
+.fleet .folders button[aria-pressed="true"]:before,
+.fleet .folders button[aria-pressed="true"]:not(:first-child):before {
+  opacity: 1;
+}
+.fleet .folders:after {
+  content: "";
+  position: absolute;
+  inset: 0 -16px 0 0;
+  z-index: -2;
+  border-top-left-radius: 20px;
+  background: linear-gradient(102deg, var(--glass), var(--hover));
+  mask:
+    linear-gradient(black, black) left/calc(100% - 39px) 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 40 44' preserveAspectRatio='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0C19 0 24 44 40 44H0Z'/%3E%3C/svg%3E")
+      right/40px 100% no-repeat;
+}
+.fleet .folders:not(:has(button:first-child[aria-pressed="true"])) + .sheet,
+.fleet
+  .folders:not(:has(button:first-child[aria-pressed="true"]))
+  + .overview
+  > .sheet {
+  border-top-left-radius: 22px;
+}
+.fleet .sheet {
+  animation: reveal 0.3s ease-out;
+  scroll-behavior: smooth;
+}
+@keyframes reveal {
+  from {
+    opacity: 0.38;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.fleet .sheet,
+.fleet .overview #side {
+  scrollbar-width: thin;
+}
+.fleet .overview #side {
+  animation: reveal 0.3s ease-out;
+}
+.fleet .rail nav a .preview {
+  transition:
+    transform 0.22s cubic-bezier(0.2, 0.8, 0.25, 1),
+    visibility 0.16s,
+    opacity 0.16s;
+}
+@media (min-width: 1024px) {
+  .fleet .rail nav:has(a:hover) a:not(:hover) .preview {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .fleet .rail nav a:not(:hover):not(:focus-visible) .preview {
+    transition: none;
+  }
+  .fleet .rail nav a:hover .preview > span svg {
+    animation: popIcon 0.42s ease-out;
+  }
+  .fleet .rail nav a:hover .preview i {
+    transform-origin: bottom;
+    animation: grow 0.45s ease-out;
+  }
+  .fleet .rail nav a:hover .preview em {
+    animation: turn 0.48s ease-out;
+  }
+  .fleet .rail nav a:hover .preview {
+    background: color-mix(in srgb, var(--paper) 70%, transparent);
+    box-shadow:
+      inset 1px 1px 0 #fff3,
+      0 10px 34px #0002;
+  }
+  .fleet .rail nav a:hover .preview > span {
+    background-position:
+      0 0,
+      8px 6px,
+      8px 6px,
+      0 0;
+    transition: background-position 0.48s ease-out;
+  }
+}
+@keyframes popIcon {
+  from {
+    transform: scale(0.64) rotate(-12deg);
+  }
+  65% {
+    transform: scale(1.12) rotate(5deg);
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes turn {
+  from {
+    transform: rotate(-140deg);
+  }
+}
+.fleet .strip button[aria-pressed="true"],
+.fleet .library .primary,
+.fleet .h-52 button.bg-elevated {
+  animation: choose 0.24s ease-out;
+}
+@keyframes choose {
+  from {
+    box-shadow: 0 0 0 4px #8882;
+  }
+  to {
+    box-shadow: 0 1px 3px #0001;
+  }
+}
+.fleet .strip button:not([aria-pressed="true"]):hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.fleet .workbench :is(details[open] p, .panel output),
+#side :is(article, aside),
+.fleet .h-52 > div:nth-child(2) > div {
+  animation: reveal 0.22s ease-out;
+}
+.fleet .workbench summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+.fleet .workbench summary:after {
+  content: "+";
+  border-radius: 50%;
+  background: var(--soft);
+  width: 28px;
+  line-height: 28px;
+  text-align: center;
+  flex: none;
+  transition: transform 0.24s;
+}
+.fleet .workbench details[open] summary:after {
+  transform: rotate(45deg);
+}
+.fleet .workbench .lane button:hover {
+  filter: brightness(1.3);
+}
+.fleet .workbench .actuators tr {
+  transition: background 0.22s;
+}
+.fleet .workbench .actuators tr:focus-within {
+  background: var(--soft);
+}
+.fleet .workbench .axes button[aria-pressed="false"] {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.axes button {
+  font-variant-numeric: tabular-nums;
+}
+.workbench polyline {
+  transition: opacity 0.23s;
+}
+.flow {
+  font-size: 12px;
+}
+.flow .strip:last-child {
+  padding: 9px 16px;
+}
+.flow .strip input {
+  background: var(--paper);
+  padding: 6px 12px;
+  border-radius: 20px;
+  min-width: 0;
+  width: 58%;
+}
+.totals,
+.distribution {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 14px;
+}
+.totals span {
+  flex: 1;
+  color: var(--sub);
+}
+.totals b {
+  color: var(--ink);
+  margin-left: 5px;
+}
+.totals span + span {
+  border-left: 1px dashed var(--line);
+  padding-left: 16px;
+}
+.samples {
+  display: flex;
+  height: 205px;
+  align-items: stretch;
+  margin: 0 12px 15px;
+  gap: 3px;
+}
+.samples button {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  background: var(--line);
+  mask: radial-gradient(circle, #000 2px, transparent 2.5px) center bottom/8px
+    8px;
+}
+.samples i {
+  width: 100%;
+  background: var(--text-secondary);
+  transition:
+    height 0.4s ease-out,
+    background 0.2s;
+}
+.samples button:last-child i {
+  background: #00c7b7;
+}
+.samples button:is(:hover, :focus-visible) i {
+  background: #ffc330;
+}
+.distribution > div {
+  flex: 1;
+  min-width: 0;
+}
+.distribution h3 {
+  color: var(--sub);
+  margin-bottom: 14px;
+}
+.distribution svg {
+  width: 25%;
+  align-self: stretch;
+  height: auto;
+  margin-top: 30px;
+  max-height: 280px;
+}
+.distribution path {
+  transition: opacity 0.25s;
+}
+.distribution button {
+  width: 100%;
+  text-align: left;
+  display: block;
+  min-height: 54px;
+  overflow-wrap: anywhere;
+}
+.distribution button strong {
+  font-weight: 500;
+  color: var(--sub);
+  margin-left: 6px;
+}
+.distribution i {
+  display: block;
+  border-radius: 3px;
+  height: 9px;
+  background: var(--text-primary);
+  margin-bottom: 6px;
+  animation: extend 0.5s ease-out;
+  transform-origin: left;
+}
+.distribution button:hover i,
+.distribution button[aria-pressed="true"] i {
+  background: #00c7b7;
+}
+@keyframes extend {
+  from {
+    transform: scaleX(0);
+  }
+}
+.flow .feed {
+  max-height: 340px;
+}
+.appearance button {
+  text-transform: capitalize;
+}
+@media (max-width: 680px) {
+  .fleet .folders button:before,
+  .fleet .folders button[aria-pressed="true"]:not(:first-child):before {
+    inset-inline: -10px;
+  }
+  .fleet .folders button:first-child:before {
+    left: 0;
+  }
+  .fleet .overview > .sheet {
+    scrollbar-width: none;
+  }
+  .distribution {
+    gap: 6px;
+    padding: 15px 6px;
+  }
+  .distribution svg {
+    width: 15%;
+  }
+  .totals {
+    padding: 12px 5px;
+    gap: 4px;
+  }
+  .totals b {
+    display: block;
+    margin: 0;
+  }
+  .flow .strip h2 {
+    width: 100%;
+  }
+  .samples {
+    margin-inline: 4px;
+    gap: 1px;
+  }
+  .samples button {
+    mask-size: 6px 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fleet .sheet {
+    scroll-behavior: auto;
+  }
+  .fleet *,
+  .fleet *:before,
+  .fleet *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.fleet .overview #side {
+  background: var(--paper);
+  backdrop-filter: none;
+  animation: none;
+}
+.fleet .overview #side .thread .bubble {
+  animation: none;
+  background: var(--soft);
+}
+.distribution > div {
+  display: flex;
+  flex-direction: column;
+}
+.distribution button {
+  flex: 1;
+}
+.distribution svg {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  align-self: stretch;
+  aspect-ratio: auto;
+}
+.fleet .metric svg + svg,
+.fleet .rows button:first-child > svg:last-child {
+  background: var(--ink);
+  color: var(--paper);
+}
+[data-theme="dark"] .fleet .metric svg + svg,
+[data-theme="dark"] .fleet .rows button:first-child > svg:last-child {
+  background: #393939;
+  color: white;
+}
+.fleet .metric:nth-child(2) svg + svg {
+  background: white;
+  color: #514954;
+}
+@media (max-width: 1250px) {
+  .fleet .overview:not(.auto-side) #side {
+    animation: slideIn 0.25s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fleet .overview #side {
+    animation: none !important;
+  }
+}

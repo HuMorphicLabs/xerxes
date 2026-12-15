@@ -2,6 +2,8 @@ import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+const runtimePort = process.env.XERXES_RUNTIME_PORT || "8000";
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -13,15 +15,15 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:8000",
+        target: `http://127.0.0.1:${runtimePort}`,
         changeOrigin: true,
       },
       "/health": {
-        target: "http://127.0.0.1:8000",
+        target: `http://127.0.0.1:${runtimePort}`,
         changeOrigin: true,
       },
       "/ws": {
-        target: "ws://127.0.0.1:8000",
+        target: `ws://127.0.0.1:${runtimePort}`,
         ws: true,
       },
     },

@@ -25,5 +25,5 @@ mapping:
   right_elbow_pitch: null
   waist_yaw: null
   neck_yaw: null
-  neck_pitch: null
-  neck_roll: null
+  neck_left: null
+  neck_right: null

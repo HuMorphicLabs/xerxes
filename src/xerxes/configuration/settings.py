@@ -17,7 +17,6 @@ class OperatingProfile(StrEnum):
     DESKTOP = "desktop"
     RASPBERRY_PI = "raspberry_pi"
     REMOTE = "remote"
-    ESP32 = "esp32"
 
 
 class JointConfig(BaseModel):
@@ -35,6 +34,11 @@ class JointConfig(BaseModel):
 class JointCalibrationEntry(BaseModel):
     """Calibration metadata for a single servo channel."""
 
+    official_id: str | None = None
+    angles_deg: tuple[float, float, float] | None = None
+    directions: tuple[str, str, str] | None = None
+    # Signed servo degrees per degree of logical (pitch, roll).
+    mix: tuple[float, float] | None = None
     neutral_pulse_us: int | None = None
     min_pulse_us: int | None = None
     max_pulse_us: int | None = None
@@ -46,6 +50,7 @@ class ProfileConfig(BaseModel):
     """Profile-level runtime and HAL selection settings."""
 
     schema_version: str = "1.0.0"
+    serial: dict[str, str | int | None] = {}
     profile: OperatingProfile
     description: str = ""
     hal_backend: str
@@ -63,6 +68,7 @@ class RobotConfigBundle(BaseModel):
     dof_total: int
     joints: list[JointConfig]
     calibrated: bool
+    mapping_verified: bool = False
     servo_mapping: dict[str, int | None]
     calibration_entries: dict[str, JointCalibrationEntry]
     profile_config: ProfileConfig
@@ -98,7 +104,7 @@ class XerxesSettings(BaseSettings):
         extra="ignore",
     )
 
-    profile: OperatingProfile = OperatingProfile.MOCK
+    profile: OperatingProfile = OperatingProfile.DESKTOP
     host: str = "127.0.0.1"
     port: int = 8000
     log_level: str = "INFO"

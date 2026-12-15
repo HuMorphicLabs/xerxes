@@ -6,27 +6,28 @@ calibrated: false
 last_verified_utc: null
 calibration_operator: null
 
-# Map joint_name -> { neutral_pulse_us, min_pulse_us, max_pulse_us, offset_deg, verified }
+# Robot_Joint_Actuator_Configuration.xlsx: MIN, T Pose, MAX in robot perspective.
+# Map actuator_name -> { neutral_pulse_us, min_pulse_us, max_pulse_us, offset_deg, verified }
 joints:
-  left_hip_yaw: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  left_hip_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  left_hip_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  left_knee_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  left_ankle_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  left_ankle_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  right_hip_yaw: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  right_hip_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  right_hip_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  right_knee_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  right_ankle_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  right_ankle_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  left_shoulder_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  left_shoulder_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  left_elbow_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  right_shoulder_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  right_shoulder_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  right_elbow_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  waist_yaw: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  neck_yaw: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  neck_pitch: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
-  neck_roll: { neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_hip_yaw: { official_id: L_HIP_YAW, angles_deg: [0, 90, 135], directions: [LT, FW, RT], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_hip_roll: { official_id: L_HIP_ROL, angles_deg: [55, 90, 135], directions: [LT, DW, RT], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_hip_pitch: { official_id: L_HIP_PIT, angles_deg: [0, 80, 165], directions: [BW, DW, FW], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_knee_pitch: { official_id: L_KNE_PIT, angles_deg: [0, 85, 168], directions: [FW, DW, BW], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_ankle_pitch: { official_id: L_ANK_PIT, angles_deg: [0, 85, 170], directions: [FW, DW, BW], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_ankle_roll: { official_id: L_ANK_ROL, angles_deg: [40, 90, 120], directions: [RT, DW, LT], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_hip_yaw: { official_id: R_HIP_YAW, angles_deg: [45, 90, 180], directions: [LT, FW, RT], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_hip_roll: { official_id: R_HIP_ROL, angles_deg: [45, 90, 125], directions: [LT, DW, RT], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_hip_pitch: { official_id: R_HIP_PIT, angles_deg: [0, 88, 172], directions: [FW, DW, BW], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_knee_pitch: { official_id: R_KNE_PIT, angles_deg: [10, 90, 175], directions: [BW, DW, FW], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_ankle_pitch: { official_id: R_ANK_PIT, angles_deg: [15, 95, 180], directions: [BW, DW, FW], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_ankle_roll: { official_id: R_ANK_ROL, angles_deg: [56, 86, 126], directions: [RT, DW, LT], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_shoulder_pitch: { official_id: L_SHO_PIT, angles_deg: [45, 135, 225], directions: [FW, DW, BW], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_shoulder_roll: { official_id: L_SHO_ROL, angles_deg: [50, 135, 222], directions: [UP, LT, DW], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  left_elbow_pitch: { official_id: L_ELB_PIT, angles_deg: [2, 90, 168], directions: [DW, LT, UP], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_shoulder_pitch: { official_id: R_SHO_PIT, angles_deg: [49, 135, 226], directions: [BW, DW, FW], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_shoulder_roll: { official_id: R_SHO_ROL, angles_deg: [52, 135, 222], directions: [DW, RT, UP], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  right_elbow_pitch: { official_id: R_ELB_PIT, angles_deg: [2, 85, 165], directions: [UP, RT, DW], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  waist_yaw: { official_id: C_WST_YAW, angles_deg: [0, 82, 180], directions: [LT, FW, RT], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  neck_yaw: { official_id: C_HD_YAW, angles_deg: [0, 92, 180], directions: [RT, FW, LT], neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  neck_left: { angles_deg: null, mix: null, neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }
+  neck_right: { angles_deg: null, mix: null, neutral_pulse_us: null, min_pulse_us: null, max_pulse_us: null, offset_deg: null, verified: false }

@@ -13,8 +13,9 @@ import psutil
 import structlog
 
 from xerxes import PROTOCOL_VERSION, __version__
+from xerxes.configuration.bench import Bench, Wiring
 from xerxes.configuration.loader import load_robot_config
-from xerxes.configuration.settings import RobotConfigBundle, XerxesSettings
+from xerxes.configuration.settings import OperatingProfile, RobotConfigBundle, XerxesSettings
 from xerxes.hal.capabilities import BackendCapabilities
 from xerxes.hal.interfaces.robot import DiscoveredDevice, RobotBackend, RobotTelemetrySample
 from xerxes.hal.registry import create_default_registry, scan_serial_ports_passively
@@ -44,6 +45,8 @@ class RuntimeOrchestrator:
         )
         self.log_buffer = log_buffer or LogStreamBuffer()
         self.event_bus = EventBus(history_size=256)
+        self.motion_busy = False
+        self.motion_epoch = 0
         self.command_bus = CommandBus(stale_max_age_ms=self.config.stale_command_max_age_ms)
 
         self._registry = create_default_registry()
@@ -102,10 +105,11 @@ class RuntimeOrchestrator:
         )
 
         try:
-            await self._backend.connect()
-            self.state_machine.connect_disarmed()
+            if self.capabilities.backend_id != "lsc24":
+                await self._backend.connect()
+                self.state_machine.connect_disarmed()
             self._latest_telemetry = await self._backend.read_telemetry()
-        except NotImplementedError as exc:
+        except (NotImplementedError, OSError) as exc:
             self._supervisor.transition(RobotState.FAULT, reason=str(exc))
             self.event_bus.publish(
                 category="hal.unavailable",
@@ -139,27 +143,242 @@ class RuntimeOrchestrator:
                 self._supervisor.transition(RobotState.OFFLINE)
         logger.info("runtime.stopped")
 
+    def save_calibration(self, bench: Bench) -> None:
+        if self.motion_busy or self.safety_snapshot().armed:
+            raise ValueError("Disarm and end playback before saving")
+        candidate = self.config.model_copy(deep=True)
+        bench.apply(candidate)
+        bench.save(self.settings.resolved_config_dir())
+        bench.apply(self.config)
+        self._supervisor.set_calibration(self.config.calibrated)
+
+    def validate_row(self, name: str, row: Wiring) -> Bench:
+        if name not in self.config.servo_mapping:
+            raise ValueError("Unknown actuator")
+        rows = {
+            key: Wiring(
+                channel=self.config.servo_mapping[key],
+                min_pulse_us=entry.min_pulse_us,
+                neutral_pulse_us=entry.neutral_pulse_us,
+                max_pulse_us=entry.max_pulse_us,
+                verified=entry.verified,
+            )
+            for key, entry in self.config.calibration_entries.items()
+        }
+        rows[name] = row
+        bench = Bench(rows=rows)
+        bench.apply(self.config.model_copy(deep=True))
+        return bench
+
+    async def bench_test(self, name: str, row: Wiring, pulse: int, physical: bool) -> None:
+        from xerxes.hal.backends.lsc24.backend import Lsc24RobotBackend
+        from xerxes.hal.backends.mock.backend import MockRobotBackend
+
+        if self.robot_state != RobotState.DISARMED or self.motion_busy:
+            raise ValueError("Disarm motion control and wait for the previous move")
+        self.validate_row(name, row)
+        low, mid, high = row.min_pulse_us, row.neutral_pulse_us, row.max_pulse_us
+        if (
+            row.channel is None
+            or low is None
+            or mid is None
+            or high is None
+            or not low <= pulse <= high
+        ):
+            raise ValueError("Set a channel, ordered PWM limits and a pulse inside them")
+        backend = self._backend
+        if physical != isinstance(backend, Lsc24RobotBackend):
+            raise ValueError("Backend changed. Reload calibration and confirm the test again")
+        self.motion_busy = True
+        try:
+            if isinstance(backend, Lsc24RobotBackend):
+                backend.bench_pulse(name, row.channel, pulse)
+            elif isinstance(backend, MockRobotBackend):
+                angles = self.config.calibration_entries[name].angles_deg
+                if angles:
+                    end, limit = (low, angles[0]) if pulse < mid else (high, angles[2])
+                    backend.preview_servo(
+                        name, angles[1] + (pulse - mid) * (limit - angles[1]) / (end - mid)
+                    )
+            else:
+                raise ValueError("Use the mock or LSC profile")
+            await asyncio.sleep(1)
+        except OSError as exc:
+            self._supervisor.transition(RobotState.FAULT, reason=str(exc))
+            raise ValueError("LSC write failed. Inspect the connection.") from exc
+        finally:
+            self.motion_busy = False
+
+    async def test_servo(self, name: str, pulse: int) -> None:
+        from xerxes.hal.backends.lsc24.backend import Lsc24RobotBackend
+        from xerxes.hal.backends.mock.backend import MockRobotBackend
+
+        if self.motion_busy or not self.safety_snapshot().armed:
+            raise ValueError("Arm an idle runtime before testing")
+        entry = self.config.calibration_entries.get(name)
+        if not entry or not entry.verified or self.config.servo_mapping.get(name) is None:
+            raise ValueError("Verify this servo before testing")
+        low, high = entry.min_pulse_us, entry.max_pulse_us
+        if low is None or high is None or not low <= pulse <= high:
+            raise ValueError("Pulse outside saved bounds")
+        self.motion_busy = True
+        try:
+            if isinstance(self._backend, Lsc24RobotBackend):
+                self._backend.test_servo(name, pulse)
+            elif isinstance(self._backend, MockRobotBackend):
+                mid = entry.neutral_pulse_us
+                if entry.angles_deg and mid and low < mid < high:
+                    a, b, c = entry.angles_deg
+                    endpoint, angle = (low, a) if pulse < mid else (high, c)
+                    self._backend.move(
+                        {name: b + (pulse - mid) * (angle - b) / (endpoint - mid)}, {}, 1000
+                    )
+            else:
+                raise ValueError("Choose mock or LSC desktop")
+            await asyncio.sleep(1)
+        except OSError as exc:
+            await self.disarm()
+            raise ValueError("Serial test failed. Disarmed.") from exc
+        finally:
+            self.motion_busy = False
+
+    async def play(self, frames: list[tuple[dict[str, float], int]]) -> None:
+        from xerxes.hal.backends.lsc24.backend import Lsc24RobotBackend
+        from xerxes.hal.backends.mock.backend import MockRobotBackend
+        from xerxes.motion.poses import resolve
+
+        backend = self._backend
+        if not isinstance(backend, (MockRobotBackend, Lsc24RobotBackend)):
+            raise ValueError("Select mock or LSC desktop")
+        if self.motion_busy or not self.safety_snapshot().armed:
+            raise ValueError("Playback requires an armed, idle runtime")
+        epoch = self.motion_epoch
+        plan = []
+        for logical, duration in frames:
+            physical = resolve(self.config, logical)
+            if isinstance(backend, Lsc24RobotBackend):
+                backend.packet(physical, duration)
+            plan.append((logical, physical, duration))
+        self.motion_busy = True
+        try:
+            for logical, physical, duration in plan:
+                if epoch != self.motion_epoch or not self.safety_snapshot().armed:
+                    raise ValueError("Playback stopped")
+                backend.move(logical, physical, duration)
+                deadline = time.monotonic() + duration / 1000
+                while time.monotonic() < deadline:
+                    await asyncio.sleep(min(0.04, deadline - time.monotonic()))
+                    if epoch != self.motion_epoch:
+                        raise ValueError("Playback stopped")
+        except OSError as exc:
+            await self.disarm()
+            raise ValueError("Serial write failed. Disarmed.") from exc
+        finally:
+            self.motion_busy = False
+
     async def arm(self) -> RobotState:
         """Request robot arming via safety supervisor."""
+        if self.motion_busy:
+            from xerxes.safety.supervisor import SafetyBlockedError
+
+            raise SafetyBlockedError("Wait for the current move to finish")
         new_state = self.state_machine.arm()
-        await self._backend.arm()
+        try:
+            await self._backend.arm()
+        except Exception:
+            self.state_machine.disarm()
+            raise
         return new_state
 
     async def disarm(self) -> RobotState:
         """Return robot to DISARMED state."""
+        self.motion_epoch += 1
         new_state = self.state_machine.disarm()
         await self._backend.disarm()
         return new_state
 
     async def trigger_stop(self, mode: StopMode, reason: str = "Operator stop") -> RobotState:
         """Execute safety stop without blocking."""
+        self.motion_epoch += 1
         await self._backend.stop(mode)
         return self.state_machine.stop(mode, reason=reason)
+
+    def connection(self) -> dict[str, object]:
+        physical = self.capabilities.backend_id == "lsc24"
+        return {
+            "backend": self.capabilities.backend_id,
+            "physical": physical,
+            "port": self.config.profile_config.serial.get("port") if physical else None,
+            "connected": physical and self.capabilities.hardware_connected,
+            "busy": self.motion_busy,
+            "state": self.robot_state.value,
+            "error": self.safety_snapshot().fault_reason,
+        }
+
+    async def switch_connection(self, port: str | None) -> None:
+        """Swap only idle backends. A failed open leaves the previous session intact."""
+        if self.motion_busy or self.safety_snapshot().armed:
+            raise ValueError("Stop motion and disarm before switching connections")
+        if self.capabilities.backend_id not in {"lsc24", "mock"}:
+            raise ValueError("Switching is available for desktop and mock sessions")
+        if port and self.capabilities.hardware_connected and not self.capabilities.simulated:
+            raise ValueError("Disconnect the current port first")
+        if port and self.robot_state == RobotState.FAULT:
+            raise ValueError("Disconnect before reconnecting")
+        if self.safety_snapshot().last_stop_mode == StopMode.PHYSICAL_EMERGENCY_STOP:
+            raise ValueError("Resolve the emergency stop and restart the runtime")
+        target = OperatingProfile.DESKTOP
+        self.motion_busy = True
+        epoch = self.motion_epoch
+        try:
+            if port:
+                devices = await asyncio.to_thread(scan_serial_ports_passively)
+                if not any(d.port == port and d.available for d in devices):
+                    raise ValueError("Port unavailable. Refresh and select a detected port")
+            config = load_robot_config(self.settings.resolved_config_dir(), target)
+            profile = config.profile_config
+            if profile.hal_backend != "lsc24":
+                raise ValueError("Unexpected profile backend")
+            profile.serial = {"port": port, "baudrate": 9600}
+            profile.allow_physical_hardware = bool(port)
+            candidate = self._registry.create(profile.hal_backend, config)
+            if epoch != self.motion_epoch or not self._running:
+                raise ValueError("Connection change cancelled")
+            try:
+                if port:
+                    await candidate.connect()
+                sample = await candidate.read_telemetry()
+                await self._backend.disconnect()
+            except BaseException:
+                await candidate.disconnect()
+                raise
+            self.motion_epoch += 1
+            self.config = config
+            self.settings.profile = target
+            self._backend = candidate
+            self._supervisor = SafetySupervisor(
+                simulated=candidate.capabilities.simulated,
+                calibrated=config.calibrated,
+                allow_physical_hardware=profile.allow_physical_hardware,
+                require_calibration_for_hardware=config.require_calibration_for_hardware,
+            )
+            self.state_machine = RuntimeStateMachine(self._supervisor, self.event_bus)
+            if port:
+                self.state_machine.connect_disarmed()
+            self.command_bus = CommandBus(stale_max_age_ms=config.stale_command_max_age_ms)
+            self._latest_telemetry = sample
+            self._telemetry_sequence += 1
+            for queue in self._telemetry_subscribers:
+                while not queue.empty():
+                    queue.get_nowait()
+            self._broadcast_telemetry(self._format_telemetry_packet(sample))
+        finally:
+            self.motion_busy = False
 
     async def discover_devices(self) -> list[DiscoveredDevice]:
         """Enumerate virtual backend devices and passive OS serial ports."""
         backend_devices = await self._backend.discover_devices()
-        serial_devices = scan_serial_ports_passively()
+        serial_devices = await asyncio.to_thread(scan_serial_ports_passively)
         return [*backend_devices, *serial_devices]
 
     def subscribe_telemetry(self, maxsize: int = 32) -> asyncio.Queue[dict[str, Any]]:
@@ -186,8 +405,8 @@ class RuntimeOrchestrator:
         }
 
     async def _telemetry_loop(self) -> None:
-        interval = 1.0 / float(self.config.profile_config.telemetry_rate_hz)
         while self._running:
+            interval = 1.0 / float(self.config.profile_config.telemetry_rate_hz)
             loop_start = time.monotonic()
             if self.robot_state not in {RobotState.OFFLINE, RobotState.FAULT}:
                 try:

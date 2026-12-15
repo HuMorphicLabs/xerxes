@@ -28,7 +28,12 @@ export async function postSafetyAction(
 
   const res = await fetch(`/api/v1/safety/${action}`, {
     method: "POST",
-    headers: body ? { "Content-Type": "application/json" } : undefined,
+    headers: {
+      ...(body ? { "Content-Type": "application/json" } : {}),
+      ...(sessionStorage.getItem("xerxes.token")
+        ? { Authorization: "Bearer " + sessionStorage.getItem("xerxes.token") }
+        : {}),
+    },
     body,
   });
   if (!res.ok) {

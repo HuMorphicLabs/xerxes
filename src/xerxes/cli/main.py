@@ -157,7 +157,7 @@ def status(
     except httpx.HTTPError as exc:
         error_console.print(
             f"[red]Cannot reach Xerxes runtime at {base_url}:[/red] {exc}\n"
-            "Start the backend first with: [bold]xerxes start --profile mock[/bold]"
+            "Start the backend first with: [bold]xerxes start --profile desktop[/bold]"
         )
         raise typer.Exit(code=1) from exc
 
@@ -179,7 +179,7 @@ def status(
 @app.command()
 def start(
     profile: OperatingProfile = typer.Option(
-        OperatingProfile.MOCK, "--profile", "-p", help="Operating profile."
+        OperatingProfile.DESKTOP, "--profile", "-p", help="Operating profile."
     ),
     host: str = typer.Option("127.0.0.1", "--host", help="Bind host."),
     port: int = typer.Option(8000, "--port", help="Bind port."),
@@ -187,7 +187,7 @@ def start(
     log_format: str = typer.Option("console", "--log-format", help="console or json."),
 ) -> None:
     """Start the Xerxes backend runtime server."""
-    if profile not in {OperatingProfile.MOCK}:
+    if profile not in {OperatingProfile.MOCK, OperatingProfile.DESKTOP}:
         console.print(
             f"[yellow]Warning:[/yellow] Profile '{profile.value}' has hardware/bridge execution "
             "disabled in Phase 1; runtime will start in safe fault/unavailable mode."
@@ -203,7 +203,7 @@ def start(
     fastapi_app = create_app(settings)
     console.print(
         f"[bold cyan]Starting Xerxes runtime[/bold cyan] profile={profile.value} "
-        f"on http://{host}:{port} (initial state: DISARMED)"
+        f"on http://{host}:{port}"
     )
     uvicorn.run(fastapi_app, host=host, port=port, log_level=log_level.lower())
 

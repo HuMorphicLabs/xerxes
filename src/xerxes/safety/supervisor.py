@@ -83,6 +83,11 @@ class SafetySupervisor:
             self.transition(RobotState.DISARMED)
         return self._state
 
+    def set_calibration(self, ready: bool) -> None:
+        if self.is_armed:
+            raise SafetyBlockedError("Disarm before editing calibration")
+        self._calibrated=ready
+
     def request_arm(self) -> RobotState:
         """Gate arming on hardware enablement and calibration checks."""
         if not self._simulated:
