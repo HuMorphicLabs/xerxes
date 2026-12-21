@@ -1,0 +1,14 @@
+{
+  "name": "kratos",
+  "version": null,
+  "provider": "dry_run",
+  "format": null,
+  "input": null,
+  "output": null,
+  "dependencies": [],
+  "checksum": null,
+  "license": null,
+  "source": null,
+  "hardware": null,
+  "status": "No weights distributed"
+}

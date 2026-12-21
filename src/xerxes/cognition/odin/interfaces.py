@@ -1,0 +1,23 @@
+from typing import Protocol
+
+
+class CameraProvider(Protocol):
+    def discover(self) -> list[int]: ...
+    def start(self, index: int) -> None: ...
+    def stop(self) -> None: ...
+    def frame(self) -> bytes: ...
+
+
+class FaceDetector(Protocol):
+    def detect_faces(self, image: bytes) -> list[tuple[int, int, int, int]]: ...
+
+
+class FaceEncoder(Protocol):
+    model: str
+    version: str
+
+    def embed(self, image: bytes) -> list[float]: ...
+
+
+class ObjectDetector(Protocol):
+    def detect_objects(self, image: bytes) -> list[str]: ...

@@ -1,3 +1,7 @@
+import { robotFrames } from "./robotPlayback";
+import { boundedPreview, armHome, armTrack, armPulse, links } from "./arms";
+import { jointName } from "./rig";
+import { useSerial, read } from "@/components/controls/useSerial";
 import { useEffect, useState, useRef } from "react";
 import { useStudioStore } from "@/stores/studioStore";
 import { rootPitch } from "./rig";
@@ -87,16 +91,29 @@ function Editor({ data }: { data: Catalog }) {
   const [index, select] = useState(0),
     [msg, status] = useState(""),
     [busy, setBusy] = useState(false);
+  const hardware = useRef<{ id: string; start: number; end: number } | null>(
+    null,
+  );
+  const editor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (editor.current) editor.current.inert = busy;
+  }, [busy]);
   const originTime = useRef(0);
   const [time, seek] = useState<number | null>(null),
     [running, run] = useState(false);
   const armed = useStudioStore((s) => s.armed);
+  const serial = useSerial();
+  const [picked, pick] = useState<string[]>([]);
+  const scope = serial.link?.selected ?? [];
+  const chosen = scope.length ? scope : picked;
+  const partial = chosen.length > 0;
   const ready =
     useStudioStore(
       (s) =>
+        serial.open &&
         s.connectionStatus === "connected" &&
         s.backend === "lsc24" &&
-        s.calibrated &&
+        (partial ? scope.length > 0 : s.calibrated) &&
         !s.simulated,
     ) &&
     armed &&
@@ -133,7 +150,7 @@ function Editor({ data }: { data: Catalog }) {
   );
   const view: Pose = { ...previous };
   const t = Math.min(1, Math.max(0, (cursor - start(current)) / active.ms));
-  const u = active.curve === "smooth" ? t * t * (3 - 2 * t) : t;
+  const u = !busy && active.curve === "smooth" ? t * t * (3 - 2 * t) : t;
   for (const [k, v] of Object.entries(active.pose)) {
     const from = previous[k] ?? 0;
     view[k] = from + (v - from) * u;
@@ -160,6 +177,34 @@ function Editor({ data }: { data: Catalog }) {
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
   }, [running, total, frames]); // elapsed time is sampled once on resume
+  useEffect(() => {
+    let raf = 0;
+    function follow(event: Event) {
+      const detail = (event as CustomEvent<{ id: string; ms: number }>).detail;
+      const job = hardware.current;
+      if (!job || job.id !== detail.id || !Number.isFinite(detail.ms)) return;
+      cancelAnimationFrame(raf);
+      const now = performance.now();
+      function tick() {
+        if (!job || hardware.current !== job) return;
+        const dt = performance.now() - now;
+        const ms = Math.min(job.end, job.start + detail.ms + dt);
+        seek(ms);
+        let rest = ms,
+          i = 0;
+        while (i < frames.length - 1 && rest > frames[i]!.ms)
+          rest -= frames[i++]!.ms;
+        select(i);
+        if (ms < job.end && dt < 250) raf = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+    window.addEventListener("xerxes-playback", follow);
+    return () => {
+      window.removeEventListener("xerxes-playback", follow);
+      cancelAnimationFrame(raf);
+    };
+  }, [frames]);
   function togglePreview() {
     if (running) {
       scrub(cursor);
@@ -185,7 +230,14 @@ function Editor({ data }: { data: Catalog }) {
     select(i);
   }
   function load(m: Motion) {
-    const parsed = documentSchema.parse(m);
+    let parsed = documentSchema.parse(m);
+    let notice = "";
+    if (parsed.source === "webots" && hasArms) {
+      const { preview, limited } = boundedPreview(parsed, data);
+      parsed = preview;
+      if (limited.length)
+        notice = "Preview adjusted to arm limits · " + limited.join(", ");
+    }
     for (const f of parsed.frames) {
       if (parsed.source === "studio") absolute(f.pose, data);
       else if (
@@ -198,7 +250,7 @@ function Editor({ data }: { data: Catalog }) {
     }
     set(parsed);
     focus(0);
-    status("");
+    status(notice);
   }
   function change(changes: Partial<Frame>) {
     focus(index);
@@ -253,10 +305,16 @@ function Editor({ data }: { data: Catalog }) {
   }
   async function send(list: Frame[]) {
     try {
-      if (sim || !ready || running) return;
+      if (!ready || running || homeMismatch || busy || serial.link?.busy)
+        return;
       if (
         !confirm(
-          "Send " + list.length + " timed frame(s) to the physical robot?",
+          doc.name +
+            " · Send " +
+            list.length +
+            " timed frame(s) to the physical robot? " +
+            (partial ? "Only " + scope.join(", ") + ". " : "") +
+            " Check support and clearance. The LSC follows joint targets and durations. Preview easing and balance are not reproduced.",
         )
       )
         return;
@@ -265,16 +323,47 @@ function Editor({ data }: { data: Catalog }) {
         targets: absolute(f.pose, data),
         duration_ms: f.ms,
       }));
+      status(
+        "Sending timed frames to LSC… Use STOP to cancel remaining frames.",
+      );
+      const fresh = await serial.refresh();
+      const link = fresh.data?.link;
+      if (
+        fresh.isError ||
+        !link?.connected ||
+        link.port !== serial.link?.port ||
+        !fresh.data?.ports.some((d) => d.port === link.port) ||
+        link.busy ||
+        link.state !== "ARMED" ||
+        JSON.stringify(link.selected ?? []) !== JSON.stringify(scope)
+      )
+        throw Error(
+          "Controller or motor selection changed. Check Connection and arm again.",
+        );
+      const id = globalThis.crypto?.randomUUID?.() ?? String(Date.now());
+      const single = list !== playback;
+      hardware.current = {
+        id,
+        start: single ? start(index) : 0,
+        end: single ? start(index + 1) : total,
+      };
       await request("", {
         ...envelope("play"),
+        playback_id: id,
         physical: true,
         frames: targets,
       });
-      status("Playback complete");
+      seek(hardware.current.end);
+      select(single ? index : frames.length - 1);
+      status(
+        "Command timeline complete. Servo position feedback is unavailable.",
+      );
     } catch (e) {
       status(String(e));
     } finally {
+      hardware.current = null;
       setBusy(false);
+      void serial.refresh();
     }
   }
   function starter() {
@@ -311,9 +400,109 @@ function Editor({ data }: { data: Catalog }) {
     set({ ...doc, frames: next });
     focus(index + step);
   }
+  const armKeys = links.map((link) => jointName(link, false));
+  const homeMismatch =
+    doc.name === "Arm Home" &&
+    armKeys.some(
+      (k) =>
+        armPulse(data, k, frames[0]?.pose[k] ?? 0) !==
+        data.entries[k]?.home_pulse_us,
+    );
+  const hasArms = armKeys.every((k) => data.entries[k]?.angles_deg);
+  function copyArms() {
+    try {
+      const { draft, limited } = armTrack(doc, data);
+      load(draft);
+      status(
+        limited.length
+          ? "Arm targets clipped to workbook limits. Review before playback · " +
+              limited.join(", ")
+          : "Arm track copied. Other joints receive no commands.",
+      );
+    } catch (e) {
+      status(String(e));
+    }
+  }
+  const verified = Object.values(data.entries).filter((e) => e.verified).length;
+  const entries = Object.keys(data.entries).length;
+  const mapped = names.filter((k) => data.channels[k] != null);
+  const pending = chosen.filter((k) => !data.entries[k]?.verified);
+  async function armPicked() {
+    const map = Object.fromEntries(chosen.map((k) => [k, data.channels[k]]));
+    if (
+      !confirm(
+        "Arm only these connected motors? " +
+          chosen.map((k) => k + " CH" + map[k]).join(", "),
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      const token = sessionStorage.getItem("xerxes.token");
+      await read("safety/arm-selected", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+        },
+        body: JSON.stringify(map),
+      });
+      await serial.refresh();
+      window.dispatchEvent(new Event("xerxes-connection"));
+      status("Selected motors armed. Play sends only the selected tracks.");
+    } catch (e) {
+      status(String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  let playback: Frame[] = [];
+  let issue = "";
+  try {
+    playback = robotFrames(
+      doc,
+      data,
+      !!serial.link?.port?.startsWith("hid:"),
+      partial ? chosen : undefined,
+    );
+    if (partial && !playback.some((f) => Object.keys(f.pose).length))
+      issue = "No selected motor has targets in this animation.";
+  } catch (e) {
+    issue = e instanceof Error ? e.message : String(e);
+  }
+  const lock =
+    busy || serial.link?.busy
+      ? "Controller busy"
+      : !serial.open
+        ? "Connect your LSC-24CH"
+        : data.simulated
+          ? "Switch to desktop hardware"
+          : partial
+            ? pending.length
+              ? "Verify only " + pending.join(", ") + " in Calibration"
+              : !scope.length
+                ? "Arm selected motors"
+                : !ready
+                  ? "Waiting for live controller status"
+                  : running
+                    ? "Pause the preview first"
+                    : homeMismatch
+                      ? "Check Home calibration"
+                      : ""
+            : verified < entries
+              ? "Verify calibration · " + verified + "/" + entries + " servos"
+              : !armed
+                ? "Press Arm in the top bar"
+                : !ready
+                  ? "Waiting for live controller status"
+                  : homeMismatch
+                    ? "Check Home calibration"
+                    : running
+                      ? "Pause the preview first"
+                      : "";
   const grouped = Array.from(new Set(joints.map((k) => k.split("_")[1]!)));
   return (
-    <div className="workbench">
+    <div className="workbench" ref={editor}>
       <header>
         <h1>Motion Studio</h1>
         <input
@@ -330,7 +519,7 @@ function Editor({ data }: { data: Catalog }) {
             Single-joint exercise
           </button>
         )}
-        {!sim && !ready && (
+        {!sim && !partial && !ready && (
           <small>
             Preview only · Connect, verify calibration and arm to run on LSC.
           </small>
@@ -360,9 +549,96 @@ function Editor({ data }: { data: Catalog }) {
         <button onClick={() => save(true)}>Export</button>
       </header>
       <output>{msg}</output>
+      <section className="panel">
+        <header>
+          <h2>Motor selection</h2>
+          <button
+            disabled={!partial || armed || busy || !!scope.length}
+            onClick={() => pick([])}
+          >
+            Full robot
+          </button>
+          <button
+            className="primary"
+            disabled={
+              !partial ||
+              !!pending.length ||
+              busy ||
+              armed ||
+              !!scope.length ||
+              !serial.open ||
+              serial.link?.state !== "DISARMED" ||
+              data.simulated
+            }
+            onClick={armPicked}
+          >
+            Arm selected
+          </button>
+        </header>
+        <p>
+          {partial
+            ? "Only checked tracks will play. Support the robot. The preview shows the full animation."
+            : "Full robot selected. Check only the motors plugged into the LSC to play their tracks."}
+        </p>
+        <div className="flex flex-wrap gap-3 my-2">
+          {mapped.map((k) => (
+            <label key={k} className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                disabled={armed || busy || !!scope.length}
+                checked={chosen.includes(k)}
+                onChange={(e) =>
+                  pick(
+                    e.target.checked
+                      ? [...picked, k]
+                      : picked.filter((x) => x !== k),
+                  )
+                }
+              />{" "}
+              CH{data.channels[k]} {k.replaceAll("_", " ")}{" "}
+              {data.entries[k]?.verified ? "✓" : "· verify"}
+            </label>
+          ))}
+        </div>
+        <small>
+          {mapped.length
+            ? "Disarm to change selection."
+            : "Assign channels in Calibration first."}{" "}
+          The LSC cannot detect individual PWM connections.
+        </small>
+      </section>
+      {doc.name === "Arm Home" && (
+        <p>
+          Standing · arms down ·{" "}
+          {armKeys
+            .map(
+              (k) =>
+                "CH" +
+                data.channels[k] +
+                " " +
+                data.entries[k]?.home_pulse_us +
+                " µs",
+            )
+            .join(" / ")}{" "}
+          {homeMismatch && " · Preview only until calibration matches Home."}
+        </p>
+      )}
       <div className="workspace">
         <aside className="panel library">
           <h2>My motions</h2>
+          {hasArms && (
+            <button
+              onClick={() => {
+                try {
+                  load(armHome(data));
+                } catch (e) {
+                  status(String(e));
+                }
+              }}
+            >
+              Arm Home
+            </button>
+          )}
           {legacy && <button onClick={loadLegacy}>Recover old timeline</button>}
           {library.map((m) => (
             <button
@@ -378,6 +654,11 @@ function Editor({ data }: { data: Catalog }) {
               {m.name}
             </button>
           ))}
+          {hasArms && sim && (
+            <button className="primary" onClick={copyArms}>
+              Copy arm motion
+            </button>
+          )}
           <h2>Webots actions</h2>
           {Object.values(webots).map((m) => (
             <button
@@ -396,9 +677,7 @@ function Editor({ data }: { data: Catalog }) {
           ))}
         </aside>
         <section className="panel">
-          <h2>
-            {sim ? "Webots · pose preview only" : "Pose preview · T-pose = 0°"}
-          </h2>
+          <h2>{sim ? "Webots · 3D preview" : "Pose preview · T-pose = 0°"}</h2>
           <RobotView
             pose={view}
             webots={sim}
@@ -433,9 +712,31 @@ function Editor({ data }: { data: Catalog }) {
             />
             <span>{(cursor / 1000).toFixed(2)} s</span>
           </div>
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            <button
+              className="primary"
+              disabled={!!lock || !!issue}
+              onClick={() => send(playback)}
+            >
+              {busy ? "Sending…" : "Play on robot"}
+            </button>
+            <small>
+              {lock ||
+                (!issue && "Ready · " + playback.length + " timed frames")}
+            </small>
+            {msg && <small role="status">{msg}</small>}
+            {issue && <small className="text-amber-400">{issue}</small>}
+          </div>
         </section>
         <aside className="panel properties">
           <h2>Joint properties</h2>
+          {!sim && armKeys.includes(key) && (
+            <small>
+              LSC {data.channels[key] ?? "unassigned"} ·{" "}
+              {armPulse(data, key, offset) ?? "—"} µs target ·{" "}
+              {entry?.verified ? "verified" : "unverified"}
+            </small>
+          )}
           <select
             value={key}
             aria-label="Joint"
@@ -559,7 +860,12 @@ function Editor({ data }: { data: Catalog }) {
               </button>
               <button
                 disabled={
-                  !ready || running || busy || !Object.keys(frame.pose).length
+                  partial ||
+                  !ready ||
+                  homeMismatch ||
+                  running ||
+                  busy ||
+                  !Object.keys(frame.pose).length
                 }
                 onClick={() => send([frame])}
               >
@@ -617,20 +923,6 @@ function Editor({ data }: { data: Catalog }) {
           >
             Delete
           </button>
-          {!sim && (
-            <button
-              className="primary"
-              disabled={
-                !ready ||
-                running ||
-                busy ||
-                frames.some((f) => !Object.keys(f.pose).length)
-              }
-              onClick={() => send(frames)}
-            >
-              Run on LSC
-            </button>
-          )}
         </header>
         <div className="scroll">
           <div style={{ minWidth: frames.length * 65 + 110 }}>

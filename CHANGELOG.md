@@ -2,6 +2,10 @@
 
 ## Desktop hardware workflow
 
+- Arm a selected set of verified motors and play only their motion tracks.
+
+- Import the hand.py arm channels and Home pulses. Copy bounded arm tracks from Webots actions.
+
 - Start offline, select a serial adapter in Calibration and test one channel while disarmed.
 - Create a single-joint exercise, preview held angles and edit timing in Motion Studio.
 - Use AI & Vision for local camera change detection and temporary scene classification.
@@ -34,3 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Allow one confirmed LSC bench pulse with provisional bounds and per-actuator calibration saves while whole-body motion stays disarmed.
 
 - Overview now scans serial ports and switches between mock and LSC-24CH for the current session.
+
+## Phase 2
+Cognitive services, ODIN administration, CLI and dry-run coordination.
+
+## Shared dashboard
+Studio now opens the shared simulation dashboard and keeps the original operator routes under /operator. The dashboard build requires the sibling Simulation-Xerxes checkout.
+Studio now serves dashboard and operator controls together on port 3201. The separate Vite desktop and preview servers have been retired.

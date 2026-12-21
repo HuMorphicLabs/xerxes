@@ -117,9 +117,10 @@ def load_robot_config(
         ),
     )
 
-    local=config_dir/"lsc.local.json"
+    local = config_dir / "lsc.local.json"
     if local.exists():
         from xerxes.configuration.bench import Bench
+
         Bench.model_validate_json(local.read_bytes()).apply(bundle)
     return bundle
 

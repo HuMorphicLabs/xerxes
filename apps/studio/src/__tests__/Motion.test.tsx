@@ -61,10 +61,11 @@ describe("Motion Studio", () => {
     expect(exercise.frames.map((f) => f.pose.left_shoulder_pitch)).toEqual([
       0, 10, 0,
     ]);
-    expect(screen.getByText("Run on LSC")).toBeDisabled();
+    expect(screen.getByText("Play on robot")).toBeDisabled();
     fireEvent.click(screen.getByText("Handstand"));
-    expect(screen.getByText(/Webots .* pose preview only/)).toBeInTheDocument();
+    expect(screen.getByText(/Webots .* 3D preview/)).toBeInTheDocument();
     expect(screen.queryByText("Send frame")).toBeNull();
+    expect(screen.getByText("Play on robot")).toBeDisabled();
   });
 });
 

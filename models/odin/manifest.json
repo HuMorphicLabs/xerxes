@@ -1,0 +1,19 @@
+{
+  "name": "FaceNet",
+  "version": "vggface2-160-m20",
+  "provider": "facenet-pytorch",
+  "format": "PyTorch state dict",
+  "input": "MTCNN 160x160 RGB, margin 20",
+  "output": "L2 normalized 512-dimensional embedding",
+  "dependencies": [
+    "torch",
+    "torchvision",
+    "facenet-pytorch",
+    "pillow"
+  ],
+  "checksum": "sha256:281cebca8662831adb987a874bdcb36e73f5b1c6dc5ee5878f305e985625d99b",
+  "license": "Verify VGGFace2 pretrained weight rights before deployment or redistribution",
+  "source": "https://github.com/timesler/facenet-pytorch/releases/download/v2.2.9/20180402-114759-vggface2.pt",
+  "hardware": "CPU",
+  "status": "Downloaded on first model initialization, no weights distributed"
+}

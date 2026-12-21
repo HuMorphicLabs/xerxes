@@ -19,8 +19,10 @@ from rich.table import Table
 
 from xerxes import PROTOCOL_VERSION, __version__
 from xerxes.api.server import create_app
+from xerxes.cli.cognitive import register
 from xerxes.cli.commands.config_cmd import config_app
 from xerxes.cli.commands.reserved import register_reserved_commands
+from xerxes.cli.neck import neck
 from xerxes.cli.output import console, error_console, fetch_json, render_kv_table
 from xerxes.configuration.loader import ConfigValidationError, validate_all_profiles
 from xerxes.configuration.settings import OperatingProfile, XerxesSettings, default_repo_root
@@ -32,6 +34,8 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 app.add_typer(config_app, name="config")
+app.add_typer(neck, name="neck")
+register(app)
 register_reserved_commands(app)
 
 

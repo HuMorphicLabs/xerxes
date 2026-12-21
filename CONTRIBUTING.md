@@ -28,3 +28,6 @@ Thank you for contributing to **Xerxes**!
      pnpm --filter xerxes-studio test
      pnpm --filter xerxes-studio build
      ```
+
+## Cognitive teams
+Keep master stable. Integrate via develop when adopted. Use short-lived feature/{odin,echo,vesper,kratos,eblis,core}/topic, fix/, release/ and hotfix/ branches. Use feat(scope), fix(scope) or test(scope) commits. Each team maintains its providers, contracts with Core, tests and documentation. Frontend owns Studio. Core owns runtime, HAL and shared schemas. Rebase before opening a PR, include test evidence and migration plans, and run integration tests after shared changes. Replace example-org placeholders in CODEOWNERS. Protect master and develop with PRs, owner approval, required successful checks, resolved discussions and no force pushes. Require the always-running integration gate. Never attach real enrollment data.

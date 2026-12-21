@@ -7,6 +7,7 @@ import struct
 import serial
 
 from xerxes.configuration.settings import RobotConfigBundle
+from xerxes.hal.backends.lsc24.hid_transport import SIZE, HidPort
 from xerxes.hal.capabilities import BackendCapabilities
 from xerxes.hal.interfaces.actuator import JointStateSnapshot
 from xerxes.hal.interfaces.imu import ImuSample
@@ -20,8 +21,9 @@ class Lsc24RobotBackend(RobotBackend):
 
     def __init__(self, config: RobotConfigBundle) -> None:
         self.config = config
-        self.port: serial.Serial | None = None
+        self.port: serial.Serial | HidPort | None = None
         self.armed = False
+        self.selected = frozenset[str]()
         self.commanded: dict[str, float] = {}
         self._capabilities = BackendCapabilities(
             backend_id="lsc24",
@@ -50,7 +52,11 @@ class Lsc24RobotBackend(RobotBackend):
         port = profile.serial.get("port")
         if not profile.allow_physical_hardware or not isinstance(port, str) or not port:
             raise NotImplementedError("Desktop serial port or hardware permission missing")
-        self.port = serial.Serial(port, 9600, write_timeout=0.2)
+        self.port = (
+            HidPort(port)
+            if port.startswith("hid:")
+            else serial.Serial(port, 9600, write_timeout=0.2)
+        )
         self._capabilities = self._capabilities.model_copy(update={"hardware_connected": True})
 
     async def disconnect(self) -> None:
@@ -72,8 +78,25 @@ class Lsc24RobotBackend(RobotBackend):
             raise SafetyBlockedError("Check serial connection, calibration and unique LSC IDs")
         self.armed = True
 
+    async def arm_selected(self, selected: dict[str, int]) -> None:
+        if not self.port or not self.config.profile_config.allow_physical_hardware or not selected:
+            raise SafetyBlockedError("Connect the LSC and choose verified motors")
+        for name, ch in selected.items():
+            entry = self.config.calibration_entries.get(name)
+            if (
+                not entry
+                or not entry.verified
+                or not entry.angles_deg
+                or self.config.servo_mapping.get(name) != ch
+            ):
+                raise SafetyBlockedError("Verify each selected actuator")
+            self.packet({name: entry.angles_deg[1]}, 1000)
+        self.selected = frozenset(selected)
+        self.armed = True
+
     async def disarm(self) -> None:
         self.armed = False
+        self.selected = frozenset[str]()
 
     async def stop(self, _mode: StopMode) -> None:
         await self.disarm()
@@ -96,6 +119,7 @@ class Lsc24RobotBackend(RobotBackend):
         low, mid, high = entry.min_pulse_us, entry.neutral_pulse_us, entry.max_pulse_us
         if (
             not self.armed
+            or (self.selected and name not in self.selected)
             or not self.port
             or not entry.verified
             or channel is None
@@ -109,6 +133,11 @@ class Lsc24RobotBackend(RobotBackend):
         self._write_single(name, channel, pulse)
 
     def _write_single(self, name: str, channel: int, pulse: int) -> None:
+        if name in ("neck_left", "neck_right") or any(
+            k in ("neck_left", "neck_right") and ch == channel
+            for k, ch in self.config.servo_mapping.items()
+        ):
+            raise ValueError("Physical neck calibration is locked")
         if not self.port:
             raise ValueError("LSC disconnected")
         frame = struct.pack("<BBBBBHBH", 85, 85, 8, 3, 1, 1000, channel, pulse)
@@ -117,6 +146,8 @@ class Lsc24RobotBackend(RobotBackend):
         self.commanded.pop(name, None)
 
     def packet(self, targets: dict[str, float], duration: int) -> bytes:
+        if self.selected and not self.selected.issuperset(targets):
+            raise ValueError("Motion contains motors outside the armed selection")
         if not targets or not 100 <= duration <= 30000:
             raise ValueError("Invalid pose or duration")
         frame = bytearray(
@@ -143,11 +174,17 @@ class Lsc24RobotBackend(RobotBackend):
             end, pulse = (angles[0], low) if angle < angles[1] else (angles[2], high)
             target = round(mid + (angle - angles[1]) * (pulse - mid) / (end - angles[1]))
             frame.extend(struct.pack("<BH", channel, target))
+        if isinstance(self.port, HidPort) and len(frame) > SIZE:
+            raise ValueError("USB HID supports up to 19 servo targets per frame")
         return bytes(frame)
 
     def move(self, logical: dict[str, float], targets: dict[str, float], duration: int) -> None:
         if not self.armed or not self.port:
             raise SafetyBlockedError("LSC disarmed")
+        if any(k.startswith("neck_") for k in targets) and not (
+            self.selected == {"neck_yaw"} and set(targets) == {"neck_yaw"}
+        ):
+            raise ValueError("Neck workspace is unverified")
         frame = self.packet(targets, duration)
         if self.port.write(frame) != len(frame):
             raise OSError("Incomplete LSC frame")

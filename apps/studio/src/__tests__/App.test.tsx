@@ -1,3 +1,4 @@
+import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi, afterEach } from "vitest";
@@ -12,7 +13,7 @@ describe("Xerxes Studio shell", () => {
     vi.stubGlobal("fetch", async (url: string, options?: RequestInit) => {
       if (options?.method === "PUT") port = JSON.parse(String(options.body)).port;
       const result = url.endsWith("devices")
-        ? {devices:[{kind:"serial_port",port:"COM17",description:"USB adapter"}]}
+        ? {devices:[{kind:"hid",port:"hid:abc",description:"Hiwonder"},{kind:"serial_port",port:"COM17",description:"USB adapter"}]}
         : {backend:port?"lsc24":"mock", physical:!!port, connected:!!port, port};
       return {ok:true, json: async () => result};
     });
@@ -43,9 +44,9 @@ describe("Xerxes Studio shell", () => {
     });
 
     render(
-      <MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}><MemoryRouter>
         <AppRoutes />
-      </MemoryRouter>,
+      </MemoryRouter></QueryClientProvider>,
     );
 
     expect(screen.getByText("XERXES STUDIO")).toBeInTheDocument();
@@ -58,13 +59,22 @@ describe("Xerxes Studio shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pending" }));
     fireEvent.click(screen.getByRole("button", { name: /left hip pitch/i }));
     expect(screen.getByText("Joint Inspector")).toBeInTheDocument();
-    await screen.findByText("Serial disconnected");
+    await screen.findByText("LSC disconnected");
+    fireEvent.click(screen.getByRole("link",{name:"Settings"}));
+    expect(screen.queryByLabelText("LSC device")).toBeNull();
+    fireEvent.click(screen.getByRole("link",{name:"Connection"}));
+    await screen.findByText("Controller disconnected");
     expect(screen.queryByText("Mock")).toBeNull();
-    fireEvent.change(screen.getByLabelText("LSC serial port"), {target:{value:"COM17"}});
+    expect(screen.getByLabelText("LSC device")).toHaveValue("hid:abc");
+    fireEvent.click(screen.getByText("Connect LSC-24CH"));
+    await screen.findByText("LSC-24CH / USB HID / 0483:5750");
+    fireEvent.click(screen.getByText("Disconnect"));
+    await screen.findByText("Controller disconnected");
+    fireEvent.change(screen.getByLabelText("LSC device"), {target:{value:"COM17"}});
     fireEvent.click(screen.getByText("Connect LSC-24CH"));
     await screen.findByText("LSC-24CH / COM17 / 9600 baud");
     fireEvent.click(screen.getByText("Disconnect"));
-    await screen.findByText("Serial disconnected");
+    await screen.findByText("Controller disconnected");
     const themeBtn = screen.getByRole("button", { name: /toggle color theme/i });
     fireEvent.click(themeBtn);
     expect(useStudioStore.getState().theme).toBe("light");

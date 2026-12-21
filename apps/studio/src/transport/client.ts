@@ -1,4 +1,8 @@
-import { StatusResponseSchema, TelemetryFrameSchema, type StatusResponse } from "@/types/telemetry";
+import {
+  StatusResponseSchema,
+  TelemetryFrameSchema,
+  type StatusResponse,
+} from "@/types/telemetry";
 import { useStudioStore } from "@/stores/studioStore";
 
 function resolveWsUrl(path: string): string {
@@ -23,7 +27,10 @@ export async function postSafetyAction(
 ): Promise<{ robot_state: string; armed: boolean; message: string }> {
   const body =
     action === "stop"
-      ? JSON.stringify({ mode: "software_stop", reason: "Xerxes Studio operator stop" })
+      ? JSON.stringify({
+          mode: "software_stop",
+          reason: "Xerxes Studio operator stop",
+        })
       : undefined;
 
   const res = await fetch(`/api/v1/safety/${action}`, {
@@ -38,9 +45,15 @@ export async function postSafetyAction(
   });
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(errText || `Safety action '${action}' failed (${res.status})`);
+    throw new Error(
+      errText || `Safety action '${action}' failed (${res.status})`,
+    );
   }
-  return (await res.json()) as { robot_state: string; armed: boolean; message: string };
+  return (await res.json()) as {
+    robot_state: string;
+    armed: boolean;
+    message: string;
+  };
 }
 
 export function startTelemetrySockets(): () => void {
@@ -66,6 +79,12 @@ export function startTelemetrySockets(): () => void {
         const result = TelemetryFrameSchema.safeParse(parsed);
         if (result.success) {
           useStudioStore.getState().applyTelemetry(result.data);
+          const progress = (parsed as { playback?: { id: string; ms: number } })
+            .playback;
+          if (progress)
+            window.dispatchEvent(
+              new CustomEvent("xerxes-playback", { detail: progress }),
+            );
         }
       } catch {
         // Ignore malformed non-telemetry frames

@@ -8,6 +8,7 @@ from serial.tools import list_ports
 
 from xerxes.configuration.settings import RobotConfigBundle
 from xerxes.hal.backends.lsc24 import Lsc24RobotBackend
+from xerxes.hal.backends.lsc24.hid_transport import discover
 from xerxes.hal.backends.mock import MockRobotBackend
 from xerxes.hal.backends.webots import WebotsRobotBackend
 from xerxes.hal.interfaces.robot import DiscoveredDevice, RobotBackend
@@ -65,3 +66,7 @@ def scan_serial_ports_passively() -> list[DiscoveredDevice]:
             )
         )
     return devices
+
+
+def scan_controller_devices() -> list[DiscoveredDevice]:
+    return [*discover(), *scan_serial_ports_passively()]

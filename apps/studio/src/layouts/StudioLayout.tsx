@@ -1,3 +1,4 @@
+import {useSerial} from "@/components/controls/useSerial";
 import { Menu, Sparkles } from "lucide-react";
 import { Insights } from "@/pages/ActivityCharts";
 import { Assistant } from "@/pages/OverviewPage";
@@ -5,6 +6,7 @@ import {
   Activity,
   Bot,
   Compass,
+  Database,
   Eye,
   Film,
   Footprints,
@@ -34,25 +36,31 @@ const NAV_ITEMS = [
   { to: "/calibration", label: "Calibration", icon: Compass },
   { to: "/sensors", label: "Sensors", icon: Gauge },
   { to: "/simulation", label: "Simulation", icon: Bot },
-  { to: "/intelligence", label: "AI & Vision", icon: Eye },
+  { to: "/cognition/vision-database", label: "ODIN Database", icon: Database },
+  { to: "/cognition", label: "Cognitive systems", icon: Eye },
+  { to:"/intelligence",label:"AI & Vision",icon:Eye },
   { to: "/diagnostics", label: "Diagnostics", icon: Activity },
   { to: "/terminal", label: "Terminal", icon: Terminal },
+  { to: "/connection", label:"Connection", icon:Cable },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 
 const hints: Record<string, string> = {
   "/": "Robot at a glance",
+  "/cognition/vision-database":"Members, photos and embeddings",
+  "/cognition":"ODIN, ECHO, VESPER, KRATOS and EBLIS",
   "/intelligence": "Camera and scene learning",
   "/motion": "Edit poses and keyframes",
   "/calibration": "Map and test servos",
   "/sensors": "Track orientation",
   "/diagnostics": "Logs and events",
-  "/settings": "Manage connections",
+  "/settings": "Appearance preferences",
+  "/connection":"Connect your LSC-24CH",
   "/guide": "Learn the controls",
 };
 function SectionTabs({ path }: { path: string }) {
   const [active, select] = useState(0);
-  const title = NAV_ITEMS.find((n) => n.to === path)?.label ?? "Studio";
+  const title = path==="/cognition/vision-database"?"ODIN Database":path.startsWith("/cognition")?"Cognitive systems":NAV_ITEMS.find((n) => n.to === path)?.label ?? "Studio";
   const tabs =
     path === "/motion"
       ? ["Motion Studio", "Timeline", "Joint properties"]
@@ -61,7 +69,7 @@ function SectionTabs({ path }: { path: string }) {
         : path === "/diagnostics"
           ? ["Events", "Runtime"]
           : path === "/settings"
-            ? ["Settings", "Connection", "Runtime"]
+            ? ["Settings", "Runtime"]
             : path === "/sensors"
               ? ["Sensors", "Orientation", "Runtime"]
               : [title, "Runtime"];
@@ -100,6 +108,7 @@ function SectionTabs({ path }: { path: string }) {
   );
 }
 export function StudioLayout() {
+  const serial=useSerial(true);
   const { pathname } = useLocation();
   const theme = useStudioStore((s) => s.theme);
   const toggleTheme = useStudioStore((s) => s.toggleTheme);
@@ -173,7 +182,8 @@ export function StudioLayout() {
             [
               "/",
               "/motion",
-              "/intelligence",
+              "/cognition",
+              "/cognition/vision-database",
               "/calibration",
               "/sensors",
               "/diagnostics",
@@ -214,9 +224,11 @@ export function StudioLayout() {
         <div>
           <NavLink
             onClick={close}
-            aria-label="Connections"
-            title="Connections"
-            to="/settings"
+            aria-label="Connection"
+            title={"Connection · "+serial.label}
+            className="serial-shortcut"
+            data-open={serial.open}
+            to="/connection"
           >
             <Cable />
           </NavLink>
@@ -298,6 +310,7 @@ export function StudioLayout() {
           next?.click();
         }}
       >
+        <a href="/dashboard" style={{display:"inline-flex",alignSelf:"flex-start",fontWeight:600,padding:"4px 10px"}}>← Xerxes dashboard</a>
         <div className="mobile-bar">
           <NavLink aria-label="Dashboard" to="/" onClick={close}>
             <Bot />

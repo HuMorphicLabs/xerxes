@@ -19,9 +19,7 @@ class BackendCapabilities(BaseModel):
     supports_velocity_feedback: bool = False
     supports_torque_enable: bool = False
     supports_imu: bool = False
-    supported_stop_modes: list[StopMode] = Field(
-        default_factory=lambda: [StopMode.SOFTWARE_STOP]
-    )
+    supported_stop_modes: list[StopMode] = Field(default_factory=lambda: [StopMode.SOFTWARE_STOP])
     dof_count: int = 22
     target_command_rate_hz: float = 10.0
     notes: str = ""

@@ -69,6 +69,8 @@ runtime/cache/*
 .env
 .env.*
 !.env.example
+!.env.odin.example
+*.sqlite3-*
 *.pem
 *.key
 *.crt
@@ -104,3 +106,12 @@ desktop.ini
 *~
 
 /config/lsc.local.json
+
+models/**/local/
+*.onnx
+*.pt
+*.dump
+*.sql.gz
+private-enrollment/
+*.wav
+*.db

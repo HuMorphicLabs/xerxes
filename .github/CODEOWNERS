@@ -1,0 +1,20 @@
+# Replace example-org before enforcing reviews.
+* @example-org/core
+/apps/studio/ @example-org/frontend
+/src/xerxes/cognition/odin/ @example-org/odin
+/tests/cognition/odin/ @example-org/odin
+/config/cognition/odin.yaml @example-org/odin
+/src/xerxes/cognition/echo/ @example-org/echo
+/tests/cognition/echo/ @example-org/echo
+/config/cognition/echo.yaml @example-org/echo
+/src/xerxes/cognition/vesper/ @example-org/vesper
+/tests/cognition/vesper/ @example-org/vesper
+/config/cognition/vesper.yaml @example-org/vesper
+/src/xerxes/cognition/kratos/ @example-org/kratos
+/tests/cognition/kratos/ @example-org/kratos
+/config/cognition/kratos.yaml @example-org/kratos
+/src/xerxes/cognition/eblis/ @example-org/eblis
+/tests/cognition/eblis/ @example-org/eblis
+/config/cognition/eblis.yaml @example-org/eblis
+/apps/studio/src/features/cognition/ @example-org/frontend @example-org/core
+/apps/studio/src/features/cognition/vision-database/ @example-org/frontend @example-org/odin

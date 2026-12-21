@@ -1,3 +1,5 @@
+import { useSerial } from "@/components/controls/useSerial";
+import { Link } from "react-router-dom";
 import {
   Moon,
   OctagonAlert,
@@ -12,6 +14,7 @@ import { useStudioStore } from "@/stores/studioStore";
 import { postSafetyAction } from "@/transport/client";
 
 export function TopBar() {
+  const serial = useSerial();
   const theme = useStudioStore((s) => s.theme);
   const toggleTheme = useStudioStore((s) => s.toggleTheme);
   const connectionStatus = useStudioStore((s) => s.connectionStatus);
@@ -66,20 +69,23 @@ export function TopBar() {
       </div>
 
       <div className="flex items-center gap-2.5">
-        <div
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-elevated border border-borderSubtle text-xs tabular-nums"
+        <Link
+          to="/connection"
+          className="flex items-center gap-1.5 text-xs"
+          title={
+            "Dashboard server · " +
+            connectionStatus +
+            (latencyMs === null ? "" : " · " + latencyMs + " ms")
+          }
           aria-live="polite"
         >
-          {connectionStatus === "connected" ? (
+          {serial.open ? (
             <Wifi className="w-3.5 h-3.5 text-healthy" />
           ) : (
             <WifiOff className="w-3.5 h-3.5 text-warning" />
           )}
-          <span className="capitalize">Runtime {connectionStatus}</span>
-          {latencyMs !== null && (
-            <span className="text-textMuted">{latencyMs} ms</span>
-          )}
-        </div>
+          <span>{serial.label}</span>
+        </Link>
 
         <div
           className={`px-2.5 py-1 rounded text-xs font-mono font-semibold border ${
@@ -105,6 +111,7 @@ export function TopBar() {
           disabled={
             busy ||
             connectionStatus !== "connected" ||
+            (!armed && !serial.open) ||
             (!armed &&
               (simulated ||
                 backend !== "lsc24" ||

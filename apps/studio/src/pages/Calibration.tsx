@@ -1,5 +1,7 @@
+import { Neck } from "./Neck";
+import { useSerial } from "@/components/controls/useSerial";
 import { ConnectionPanel } from "@/components/controls/ConnectionPanel";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useStudioStore } from "@/stores/studioStore";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -15,6 +17,7 @@ export function Calibration() {
   return data ? (
     <>
       <ConnectionPanel />
+      <Neck />
       <Bench data={data} />
     </>
   ) : (
@@ -30,9 +33,11 @@ const fields = [
 function Bench({ data }: { data: Catalog }) {
   const client = useQueryClient();
   const armed = useStudioStore((s) => s.armed);
+  const serial = useSerial();
   const ready =
     useStudioStore(
       (s) =>
+        serial.open &&
         s.connectionStatus === "connected" &&
         s.robotState === "DISARMED" &&
         s.backend === "lsc24",
@@ -89,6 +94,14 @@ function Bench({ data }: { data: Catalog }) {
       setBusy(false);
     }
   }
+  useEffect(() => {
+    function clearTestStatus() {
+      status("");
+    }
+    window.addEventListener("xerxes-connection", clearTestStatus);
+    return () =>
+      window.removeEventListener("xerxes-connection", clearTestStatus);
+  }, []);
   async function run(name?: string) {
     setBusy(true);
     try {
@@ -136,6 +149,19 @@ function Bench({ data }: { data: Catalog }) {
           )
         )
           return;
+        const fresh = await serial.refresh();
+        const link = fresh.data?.link;
+        if (
+          fresh.isError ||
+          !link?.connected ||
+          link.port !== serial.link?.port ||
+          !fresh.data?.ports.some((d) => d.port === link.port)
+        )
+          throw Error(
+            "Controller unavailable. Reconnect the LSC before testing.",
+          );
+        if (link.state !== "DISARMED" || link.busy)
+          throw Error("Disarm and wait for the previous command to finish.");
         const response = await request("/bench", {
           ...envelope("test-one-channel"),
           row,
@@ -149,6 +175,7 @@ function Bench({ data }: { data: Catalog }) {
       status(String(e));
     } finally {
       setBusy(false);
+      void serial.refresh();
     }
   }
   const matches = Object.entries(rows).filter(
@@ -169,8 +196,14 @@ function Bench({ data }: { data: Catalog }) {
       <header>
         <h1>Servo calibration</h1>
         <span>
-          {ready ? "Ready for individual tests" : "Tests locked"} ·{" "}
-          {Object.values(rows).filter((r) => r.verified).length}/22 verified
+          {ready
+            ? "Ready for individual tests"
+            : armed
+              ? "Disarm in the top bar before testing"
+              : !serial.open
+                ? "Reconnect the LSC to test"
+                : "Tests locked"}{" "}
+          · {Object.values(rows).filter((r) => r.verified).length}/22 verified
         </span>
         <button
           className="primary"
@@ -197,7 +230,7 @@ function Bench({ data }: { data: Catalog }) {
           }
         />
       </label>
-      <output>{msg}</output>
+      <output role="status">{msg}</output>
       <div className="actuators">
         <div className="strip">
           <h2>Actuators · {matches.length}</h2>
@@ -242,6 +275,9 @@ function Bench({ data }: { data: Catalog }) {
                 <tr key={name}>
                   <td>
                     {data.entries[name]?.official_id ?? name}
+                    {data.entries[name]?.home_pulse_us && (
+                      <small>Home {data.entries[name]?.home_pulse_us} µs</small>
+                    )}
                     <small>
                       {data.entries[name]?.angles_deg?.join(" / ")}
                       {data.entries[name]?.angles_deg ? "°" : "Linkage pending"}
@@ -305,7 +341,7 @@ function Bench({ data }: { data: Catalog }) {
                   </td>
                   <td>
                     <button
-                      disabled={!ready || busy || armed}
+                      disabled={!ready || busy || armed || serial.link?.busy}
                       onClick={() => run(name)}
                     >
                       Test

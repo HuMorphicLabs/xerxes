@@ -18,6 +18,7 @@ class Frame(BaseModel):
 
 
 class Sequence(CommandEnvelope):
+    playback_id: str = Field(default="", max_length=80)
     physical: bool = False
     frames: list[Frame] = Field(min_length=1, max_length=100)
 
@@ -43,9 +44,14 @@ async def execute(
         if sequence.physical == runtime.capabilities.simulated:
             raise ValueError("Mode changed. Refresh Studio and confirm the current backend")
         runtime.command_bus.validate_command(sequence)
-        await runtime.play([(f.targets, f.duration_ms) for f in sequence.frames])
+        await runtime.play(
+            [(f.targets, f.duration_ms) for f in sequence.frames], sequence.playback_id
+        )
         return {"frames_sent": len(sequence.frames)}
     except (ValueError, CommandRejectedError) as exc:
+        runtime.event_bus.publish(
+            category="motion.rejected", severity="warning", message=str(exc), details={}
+        )
         raise HTTPException(409, str(exc)) from exc
 
 
@@ -62,6 +68,9 @@ async def save(
         runtime.save_calibration(bench)
         return catalog(runtime)
     except (ValueError, OSError) as exc:
+        runtime.event_bus.publish(
+            category="motion.rejected", severity="warning", message=str(exc), details={}
+        )
         raise HTTPException(409, str(exc)) from exc
 
 
@@ -74,6 +83,9 @@ async def test_one(
         await runtime.test_servo(request.actuator, request.pulse)
         return {"simulated": runtime.capabilities.simulated, "pulse": request.pulse}
     except (ValueError, CommandRejectedError) as exc:
+        runtime.event_bus.publish(
+            category="motion.rejected", severity="warning", message=str(exc), details={}
+        )
         raise HTTPException(409, str(exc)) from exc
 
 
@@ -95,6 +107,9 @@ async def bench_test(
         await runtime.bench_test(request.actuator, request.row, request.pulse, request.physical)
         return {"pulse": request.pulse, "simulated": runtime.capabilities.simulated}
     except (ValueError, CommandRejectedError) as exc:
+        runtime.event_bus.publish(
+            category="motion.rejected", severity="warning", message=str(exc), details={}
+        )
         raise HTTPException(409, str(exc)) from exc
 
 
@@ -106,4 +121,7 @@ async def save_one(
         runtime.save_calibration(runtime.validate_row(name, row))
         return catalog(runtime)
     except (ValueError, OSError) as exc:
+        runtime.event_bus.publish(
+            category="motion.rejected", severity="warning", message=str(exc), details={}
+        )
         raise HTTPException(409, str(exc)) from exc

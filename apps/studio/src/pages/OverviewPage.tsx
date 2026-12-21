@@ -49,7 +49,7 @@ export function Assistant() {
         : /motion|walk/i.test(q)
           ? "Open Motion Studio to choose a motion and review its keyframes."
           : /connect|port/i.test(q)
-            ? "Open Settings to scan serial ports and select your LSC-24CH."
+            ? "Open Connection above the profile icon to scan USB HID and serial devices and select your LSC-24CH."
             : /status|robot|state/i.test(q)
               ? s.backend + " · " + s.connectionStatus + " · " + s.robotState
               : "Ask about status, calibration, connection, motion or a joint by name.";

@@ -1,3 +1,4 @@
+import {Cognition} from "@/features/cognition/Cognition";
 import {Vision} from "@/pages/Vision";
 import {Performance} from "@/pages/Performance";
 import {ConnectionPanel} from "@/components/controls/ConnectionPanel";
@@ -89,6 +90,7 @@ export function AppRoutes() {
           }
         />
         <Route path="/perception" element={<Navigate replace to="/intelligence"/>}/>
+        <Route path="/cognition/:section?" element={<Cognition/>}/>
         <Route path="/intelligence" element={<Vision/>}/>
         <Route path="/diagnostics" element={<BottomDock />} />
         <Route
@@ -101,7 +103,8 @@ export function AppRoutes() {
             />
           }
         />
-        <Route path="/settings" element={<ConnectionPanel />} />
+        <Route path="/connection" element={<ConnectionPanel />} />
+        <Route path="/settings" element={<></>} />
       </Route>
     </Routes>
   );
@@ -110,7 +113,7 @@ export function AppRoutes() {
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter basename={location.pathname.startsWith("/operator") ? "/operator" : "/"}>
         <RuntimeConnector />
         <AppRoutes />
       </BrowserRouter>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from xerxes.configuration.settings import RobotConfigBundle
 from xerxes.runtime.event_bus import EventBus
 from xerxes.safety.states import RobotState, StopMode
 from xerxes.safety.supervisor import SafetySnapshot, SafetySupervisor
@@ -33,9 +34,9 @@ class RuntimeStateMachine:
             )
         return current
 
-    def arm(self) -> RobotState:
+    def arm(self, scope: tuple[RobotConfigBundle, dict[str, int]] | None = None) -> RobotState:
         previous = self._supervisor.state
-        current = self._supervisor.request_arm()
+        current = self._supervisor.request_arm(scope)
         self._event_bus.publish(
             category="safety.state",
             severity="warning",

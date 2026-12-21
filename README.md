@@ -1,4 +1,4 @@
-# Xerxes — 22-DOF Humanoid Robot Software Platform
+# Xerxes â€” 22-DOF Humanoid Robot Software Platform
 
 Xerxes is a modular, cross-platform robotics control, simulation, telemetry, and operator station monorepo for a 22-DOF humanoid robot.
 
@@ -26,19 +26,19 @@ Xerxes is a modular, cross-platform robotics control, simulation, telemetry, and
 
 ```text
 xerxes/
-├── apps/studio/          # Xerxes Studio React + TypeScript frontend shell
-├── config/               # Robot, 22-DOF joint topology, safety, network, and profile YAML
-├── design/ui/            # Design system specs, wireframes, and JSON tokens
-├── deployment/           # Windows, Linux, and Raspberry Pi systemd deployment
-├── docs/adr/             # Architecture Decision Records (0001-0007)
-├── firmware/esp32/       # Reserved ESP-IDF FreeRTOS controller skeleton
-├── native/               # Reserved C++20 Eigen/Pinocchio/Ruckig CMake skeleton
-├── protocols/            # Versioned protocol JSON schemas
-├── runtime/              # Gitignored runtime logs, recordings, telemetry, cache
-├── simulation/webots/    # Reserved Webots world, PROTO, mesh, and motion workspace
-├── src/xerxes/           # Python backend runtime, HAL, API, transport, safety, CLI
-├── tests/                # Unit, integration, and protocol tests
-└── tools/setup/          # Cross-platform bootstrap scripts
+â”œâ”€â”€ apps/studio/          # Xerxes Studio React + TypeScript frontend shell
+â”œâ”€â”€ config/               # Robot, 22-DOF joint topology, safety, network, and profile YAML
+â”œâ”€â”€ design/ui/            # Design system specs, wireframes, and JSON tokens
+â”œâ”€â”€ deployment/           # Windows, Linux, and Raspberry Pi systemd deployment
+â”œâ”€â”€ docs/adr/             # Architecture Decision Records (0001-0007)
+â”œâ”€â”€ firmware/esp32/       # Reserved ESP-IDF FreeRTOS controller skeleton
+â”œâ”€â”€ native/               # Reserved C++20 Eigen/Pinocchio/Ruckig CMake skeleton
+â”œâ”€â”€ protocols/            # Versioned protocol JSON schemas
+â”œâ”€â”€ runtime/              # Gitignored runtime logs, recordings, telemetry, cache
+â”œâ”€â”€ simulation/webots/    # Reserved Webots world, PROTO, mesh, and motion workspace
+â”œâ”€â”€ src/xerxes/           # Python backend runtime, HAL, API, transport, safety, CLI
+â”œâ”€â”€ tests/                # Unit, integration, and protocol tests
+â””â”€â”€ tools/setup/          # Cross-platform bootstrap scripts
 ```
 
 ## Software Stack
@@ -91,7 +91,7 @@ bash deployment/raspberry_pi/setup.sh
    ```bash
    pnpm --filter xerxes-studio dev
    ```
-   Open `http://localhost:5173`.
+   Open `http://127.0.0.1:3201`.
 4. **Build Xerxes Studio for production:**
    ```bash
    pnpm --filter xerxes-studio build
@@ -126,3 +126,11 @@ pnpm --filter xerxes-studio typecheck
 pnpm --filter xerxes-studio test
 pnpm --filter xerxes-studio build
 ```
+
+[Hybrid neck calibration](docs/neck.md)
+
+## Cognitive systems
+
+[ODIN team setup and legacy import](setup.md)
+
+[Setup, service ownership, ODIN migration and command reference](docs/cognition/README.md)

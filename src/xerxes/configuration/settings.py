@@ -42,6 +42,7 @@ class JointCalibrationEntry(BaseModel):
     neutral_pulse_us: int | None = None
     min_pulse_us: int | None = None
     max_pulse_us: int | None = None
+    home_pulse_us: int | None = Field(default=None, ge=500, le=2500)
     offset_deg: float | None = None
     verified: bool = False
 

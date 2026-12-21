@@ -25,7 +25,8 @@ export function degrees(name: string, pose: Pose, sim: boolean) {
   const sign = name.startsWith("l_") ? 1 : -1;
   switch (name.slice(2)) {
     case "sho_rol":
-      return q - 90 * sign;
+      // Workbook roll endpoints are left +87 and right -83 at arms down.
+      return (q * 90) / (sign === 1 ? 87 : 83) - 90 * sign;
     case "sho_pit":
     case "kne_pit":
     case "ank_pit":

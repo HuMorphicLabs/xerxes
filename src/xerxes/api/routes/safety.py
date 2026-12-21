@@ -74,3 +74,15 @@ async def stop_robot(
         armed=orchestrator.safety_snapshot().armed,
         message=f"Stop executed ({payload.mode.value})",
     )
+
+
+@router.post("/arm-selected", dependencies=[Depends(verify_control_token)])
+async def arm_selected(
+    selected: dict[str, int], orchestrator: RuntimeOrchestrator = Depends(get_orchestrator)
+) -> dict[str, object]:
+    """Explicit scoped arming. Only saved, verified channels can be armed."""
+    try:
+        await orchestrator.arm_selected(selected)
+    except (SafetyBlockedError, InvalidStateTransitionError, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return orchestrator.connection()

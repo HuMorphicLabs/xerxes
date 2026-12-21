@@ -1,0 +1,91 @@
+.cg {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cg .cgRow,
+.cg header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 10px;
+}
+.cg .cgCards,
+.cg .cgSplit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+}
+.cg .cgSplit {
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+}
+.cg .cgRow a,
+.cg button {
+  padding: 8px 13px;
+  border-radius: 22px;
+  background: #8882;
+  font-size: 13px;
+}
+.cg .cgRow a.active,
+.cg button[aria-pressed="true"],
+.cg button.primary {
+  background: #ffda39;
+  color: #181818;
+}
+.cg .panel {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #8884;
+  border-radius: 20px;
+}
+.cg .panel strong,
+.cg progress {
+  color: #0eb9a4;
+  accent-color: #0eb9a4;
+}
+.cg input:not([type="checkbox"]),
+.cg select {
+  max-width: 100%;
+  padding: 9px;
+  border: 1px solid #8885;
+  border-radius: 12px;
+}
+.cg form label {
+  display: block;
+  margin: 10px 0;
+}
+.cg form input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+}
+.cg .cgRow > input {
+  flex: 1;
+  min-width: 130px;
+}
+.cg pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  max-height: 340px;
+  overflow: auto;
+  background: #8881;
+  border-radius: 16px;
+}
+.cg h1 {
+  font-size: 24px;
+  font-weight: 600;
+}
+.cg p {
+  margin: 9px 0;
+}
+.cg video {
+  max-height: 230px;
+}
+.cg button:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 850px) {
+  .cg .cgSplit {
+    grid-template-columns: 1fr;
+  }
+}

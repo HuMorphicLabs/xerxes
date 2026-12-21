@@ -8,6 +8,7 @@ export type Row = {
   verified: boolean;
 };
 export type Entry = Row & {
+  home_pulse_us?: number | null;
   official_id: string | null;
   directions: string[] | null;
   angles_deg: [number, number, number] | null;
@@ -58,6 +59,14 @@ export async function request(path = "", body?: unknown, method = "POST") {
     body: JSON.stringify(body),
   });
   const result = await response.json();
+  if (response.status === 409) {
+    const reason = String(result.detail ?? "Command declined");
+    if (/Control owned|ownership currently held/.test(reason))
+      throw Error(
+        "Another Studio session controls the robot. Stop sending commands there and wait 15 seconds before retrying.",
+      );
+    throw Error(reason);
+  }
   if (!response.ok)
     throw Error(
       typeof result.detail === "string"

@@ -169,6 +169,43 @@ def test_physical_bench_isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
         assert attempt(3, 1500, "left_hip_pitch") == 409
         assert client.post("/api/v1/safety/arm").status_code == 403
         assert serial.write.call_count == 1
+        arm = "/api/v1/safety/arm-selected"
+        assert client.post(arm, json={"right_shoulder_pitch": 1}).status_code == 409
+        assert client.post(arm, json={"neck_yaw": 8}).status_code == 409
+        assert client.post(arm, json={"neck_yaw": 7}).status_code == 200
+        assert serial.write.call_count == 1
+
+        def play_selected(seq: int, last: dict[str, float]) -> int:
+            return client.post(
+                url,
+                json={
+                    "command": "play",
+                    "physical": True,
+                    "owner_id": "bench",
+                    "playback_id": "follow-test",
+                    "sequence": seq,
+                    "sent_timestamp_ms": int(time.time() * 1000),
+                    "frames": [
+                        {"targets": {"neck_yaw": 92}, "duration_ms": 100},
+                        {"targets": last, "duration_ms": 100},
+                    ],
+                },
+            ).status_code
+
+        assert play_selected(4, {"left_shoulder_pitch": 135}) == 409
+        assert serial.write.call_count == 1
+        with client.websocket_connect("/ws/telemetry") as ws:
+            assert ws.receive_json()["playback"] is None
+            assert play_selected(5, {}) == 200
+            packets_seen = [ws.receive_json() for _ in range(5)]
+            progress = [p["playback"] for p in packets_seen if p.get("playback")]
+            assert progress and progress[0]["id"] == "follow-test"
+            assert 0 <= progress[0]["ms"] < 100
+            assert app.state.orchestrator.latest_telemetry_packet()["playback"] is None
+        assert serial.write.call_count == 2
+        assert serial.write.call_args.args[0] == bytes.fromhex("55 55 08 03 01 64 00 07 dc 05")
+        assert client.post("/api/v1/safety/disarm").status_code == 200
+        assert client.get(connection).json()["selected"] == []
         row["channel"] = 8
         assert client.put(url + "/calibration/left_hip_pitch", json=row).status_code == 200
     loaded = load_robot_config(directory)

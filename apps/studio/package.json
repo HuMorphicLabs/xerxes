@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node ../../../Simulation-Xerxes/web/server.mjs",
     "build": "tsc -b && vite build",
-    "preview": "vite preview",
+    "preview": "node ../../../Simulation-Xerxes/web/server.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

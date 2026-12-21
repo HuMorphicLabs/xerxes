@@ -1,69 +1,19 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useStudioStore } from "@/stores/studioStore";
 
-type Link = {
-  backend: string;
-  physical: boolean;
-  connected: boolean;
-  port: string | null;
-  state: string;
-  busy: boolean;
-  error: string | null;
-};
-type Device = { port: string; description: string; kind: string };
-async function read(path: string, options?: RequestInit) {
-  const res = await fetch("/api/v1/" + path, options);
-  const value = await res.json();
-  if (!res.ok) throw Error(value.detail ?? "Runtime unavailable");
-  return value;
-}
-
+import {useSerial,read} from "./useSerial";
 export function ConnectionPanel() {
-  const [link, setLink] = useState<Link>();
-  const [ports, setPorts] = useState<Device[]>([]);
+  const {link,ports,problem,open,label,refresh}=useSerial();
   const [selection, select] = useState("");
   const [pending, setPending] = useState(false);
   const [message, show] = useState("");
-  const [refresh, scan] = useState(0);
   const armed = useStudioStore((s) => s.armed);
-  useEffect(() => {
-    if (pending) return;
-    let disposed = false;
-    let timer: number;
-    async function poll() {
-      try {
-        const [state, inventory] = await Promise.all([
-          read("connection"),
-          read("devices"),
-        ]);
-        if (disposed) return;
-        setLink(state);
-        setPorts(
-          inventory.devices.filter(
-            (d: Device) => d.kind === "serial_port" && d.port,
-          ),
-        );
-      } catch {
-        if (!disposed) {
-          setPorts([]);
-          setLink(undefined);
-        }
-      } finally {
-        if (!disposed) timer = window.setTimeout(poll, 2500);
-      }
-    }
-    void poll();
-    return () => {
-      disposed = true;
-      window.clearTimeout(timer);
-    };
-  }, [pending, refresh]);
   async function change(port: string | null) {
     if (
       port &&
       !window.confirm(
         "Open " +
-          port +
+          (port.startsWith("hid:")?"Hiwonder USB HID 0483:5750":port) +
           " for this LSC-24CH session? Motion will start disarmed.",
       )
     )
@@ -72,7 +22,7 @@ export function ConnectionPanel() {
     show("");
     const token = sessionStorage.getItem("xerxes.token");
     try {
-      const next: Link = await read("connection", {
+      await read("connection", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -80,7 +30,7 @@ export function ConnectionPanel() {
         },
         body: JSON.stringify({ port }),
       });
-      setLink(next);
+      await refresh();
       select("");
       window.dispatchEvent(new Event("xerxes-connection"));
     } catch (e) {
@@ -90,20 +40,22 @@ export function ConnectionPanel() {
     }
   }
   const blocked = armed || pending || !link || link.busy;
-  const hasPort = ports.some((p) => p.port === selection);
+  const hid=ports.filter(p=>p.kind==="hid");
+  const target=(ports.some(p=>p.port===selection)?selection:"") || (hid.length===1?hid[0]!.port:"");
+  const hasPort = ports.some((p) => p.port === target);
   return (
     <div className="workbench">
       <section className="panel">
         <header>
           <h1>Robot connection</h1>
           <span
-            className={link?.connected ? "text-emerald-400" : "text-blue-300"}
+            className={open ? "text-emerald-400" : "text-blue-300"}
           >
             {!link
-              ? "Checking runtime"
-              : link.connected
-                ? "LSC-24CH / " + link.port + " / 9600 baud"
-                : "Serial disconnected"}
+              ? label
+              : link.connected && !open ? label : open
+                ? link.port?.startsWith("hid:")?"LSC-24CH / USB HID / 0483:5750":"LSC-24CH / " + link.port + " / 9600 baud"
+                : "Controller disconnected"}
           </span>
           {(link?.connected || link?.state === "FAULT") && (
             <button disabled={blocked} onClick={() => change(null)}>
@@ -114,44 +66,45 @@ export function ConnectionPanel() {
         {!link?.connected && (
           <div className="flex flex-wrap gap-2 items-center mt-3">
             <select
-              aria-label="LSC serial port"
-              value={hasPort ? selection : ""}
+              aria-label="LSC device"
+              value={hasPort ? target : ""}
               onChange={(e) => select(e.target.value)}
             >
               <option value="">
                 {ports.length
-                  ? "Choose the LSC port"
-                  : "No serial ports detected"}
+                  ? "Choose a USB HID device or COM port"
+                  : problem ? "USB detected · HID unavailable" : "No HID devices or serial ports detected"}
               </option>
               {ports.map((d) => (
                 <option key={d.port} value={d.port}>
-                  {d.port} / {d.description}
+                  {d.kind==="hid"?d.description+" · "+d.port.slice(-6):d.port+" / "+d.description}
                 </option>
               ))}
             </select>
-            <button onClick={() => scan((n) => n + 1)}>Refresh</button>
+            <button onClick={() => refresh()}>Refresh</button>
             <button
               className="primary"
               disabled={blocked || !hasPort || link?.state === "FAULT"}
-              onClick={() => change(selection)}
+              onClick={() => change(target)}
             >
               Connect LSC-24CH
             </button>
           </div>
         )}
+        {problem && <p role="alert" className="text-amber-400">{problem}. Unplug USB for 10 seconds, then reconnect directly to another USB port using a data cable. If the error persists, check Device Manager. Discovery refreshes automatically.</p>}
         <small>
           {armed || link?.busy
             ? "Stop and disarm before switching."
             : link?.connected
-              ? "Serial port open. Confirm controller identity before testing."
-              : "Ports refresh automatically. Select the controller by its COM port."}
+              ? link.port?.startsWith("hid:")?"Hiwonder HID interface open. Keep disarmed for individual calibration tests.":"Confirm the adapter belongs to the LSC-24CH. An open serial port cannot verify board identity."
+              : problem ? null : "Connect the Hiwonder USB cable and click Connect LSC-24CH. HID 0483:5750 is preferred. No COM port required."}
         </small>
         {link?.connected && !ports.some((p) => p.port === link.port) && (
           <p role="alert">
             Port missing from scan. Stop and disconnect before reconnecting.
           </p>
         )}
-        <output role="status">{message || link?.error}</output>
+        <output role="status">{message || link?.error} {link?.state==="FAULT" && "Tests locked. Check USB and controller power, then disconnect and reconnect. Check the servo position before testing again."}</output>
       </section>
     </div>
   );

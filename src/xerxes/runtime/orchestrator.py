@@ -18,7 +18,7 @@ from xerxes.configuration.loader import load_robot_config
 from xerxes.configuration.settings import OperatingProfile, RobotConfigBundle, XerxesSettings
 from xerxes.hal.capabilities import BackendCapabilities
 from xerxes.hal.interfaces.robot import DiscoveredDevice, RobotBackend, RobotTelemetrySample
-from xerxes.hal.registry import create_default_registry, scan_serial_ports_passively
+from xerxes.hal.registry import create_default_registry, scan_controller_devices
 from xerxes.runtime.command_bus import CommandBus
 from xerxes.runtime.event_bus import EventBus
 from xerxes.runtime.state_machine import RuntimeStateMachine
@@ -47,6 +47,8 @@ class RuntimeOrchestrator:
         self.event_bus = EventBus(history_size=256)
         self.motion_busy = False
         self.motion_epoch = 0
+        self._missing_scans = 0
+        self._playback: tuple[str, float, int, int] | None = None
         self.command_bus = CommandBus(stale_max_age_ms=self.config.stale_command_max_age_ms)
 
         self._registry = create_default_registry()
@@ -143,6 +145,16 @@ class RuntimeOrchestrator:
                 self._supervisor.transition(RobotState.OFFLINE)
         logger.info("runtime.stopped")
 
+    def preview_neck(self, axis: str, angle: float) -> None:
+        from xerxes.hal.backends.mock.backend import MockRobotBackend
+
+        if (
+            not isinstance(self._backend, MockRobotBackend)
+            or self.robot_state != RobotState.DISARMED
+        ):
+            raise ValueError("Only disarmed mock preview is available")
+        self._backend.preview_servo(axis, angle)
+
     def save_calibration(self, bench: Bench) -> None:
         if self.motion_busy or self.safety_snapshot().armed:
             raise ValueError("Disarm and end playback before saving")
@@ -205,7 +217,7 @@ class RuntimeOrchestrator:
             await asyncio.sleep(1)
         except OSError as exc:
             self._supervisor.transition(RobotState.FAULT, reason=str(exc))
-            raise ValueError("LSC write failed. Inspect the connection.") from exc
+            raise ValueError(f"LSC write failed. {exc}") from exc
         finally:
             self.motion_busy = False
 
@@ -238,11 +250,11 @@ class RuntimeOrchestrator:
             await asyncio.sleep(1)
         except OSError as exc:
             await self.disarm()
-            raise ValueError("Serial test failed. Disarmed.") from exc
+            raise ValueError("Controller test failed. Disarmed.") from exc
         finally:
             self.motion_busy = False
 
-    async def play(self, frames: list[tuple[dict[str, float], int]]) -> None:
+    async def play(self, frames: list[tuple[dict[str, float], int]], playback_id: str = "") -> None:
         from xerxes.hal.backends.lsc24.backend import Lsc24RobotBackend
         from xerxes.hal.backends.mock.backend import MockRobotBackend
         from xerxes.motion.poses import resolve
@@ -253,28 +265,55 @@ class RuntimeOrchestrator:
         if self.motion_busy or not self.safety_snapshot().armed:
             raise ValueError("Playback requires an armed, idle runtime")
         epoch = self.motion_epoch
-        plan = []
+        plan: list[tuple[dict[str, float], dict[str, float], int]] = []
         for logical, duration in frames:
+            if not logical and isinstance(backend, Lsc24RobotBackend) and backend.selected:
+                plan.append(({}, {}, duration))
+                continue
             physical = resolve(self.config, logical)
             if isinstance(backend, Lsc24RobotBackend):
                 backend.packet(physical, duration)
             plan.append((logical, physical, duration))
         self.motion_busy = True
         try:
+            offset = 0
             for logical, physical, duration in plan:
                 if epoch != self.motion_epoch or not self.safety_snapshot().armed:
                     raise ValueError("Playback stopped")
-                backend.move(logical, physical, duration)
-                deadline = time.monotonic() + duration / 1000
+                if logical:
+                    backend.move(logical, physical, duration)
+                started = time.monotonic()
+                if playback_id:
+                    self._playback = (playback_id, started, offset, duration)
+                    if offset == 0 and self._latest_telemetry:
+                        self._broadcast_telemetry(
+                            self._format_telemetry_packet(self._latest_telemetry)
+                        )
+                offset += duration
+                deadline = started + duration / 1000
                 while time.monotonic() < deadline:
                     await asyncio.sleep(min(0.04, deadline - time.monotonic()))
                     if epoch != self.motion_epoch:
                         raise ValueError("Playback stopped")
         except OSError as exc:
             await self.disarm()
-            raise ValueError("Serial write failed. Disarmed.") from exc
+            raise ValueError(f"Controller write failed. Disarmed. {exc}") from exc
         finally:
+            self._playback = None
             self.motion_busy = False
+
+    async def arm_selected(self, selected: dict[str, int]) -> RobotState:
+        from xerxes.hal.backends.lsc24.backend import Lsc24RobotBackend
+
+        if self.motion_busy or not isinstance(self._backend, Lsc24RobotBackend):
+            raise ValueError("Select an idle LSC")
+        state = self.state_machine.arm((self.config, selected))
+        try:
+            await self._backend.arm_selected(selected)
+        except Exception:
+            self.state_machine.disarm()
+            raise
+        return state
 
     async def arm(self) -> RobotState:
         """Request robot arming via safety supervisor."""
@@ -311,6 +350,7 @@ class RuntimeOrchestrator:
             "port": self.config.profile_config.serial.get("port") if physical else None,
             "connected": physical and self.capabilities.hardware_connected,
             "busy": self.motion_busy,
+            "selected": sorted(getattr(self._backend, "selected", ())),
             "state": self.robot_state.value,
             "error": self.safety_snapshot().fault_reason,
         }
@@ -332,7 +372,7 @@ class RuntimeOrchestrator:
         epoch = self.motion_epoch
         try:
             if port:
-                devices = await asyncio.to_thread(scan_serial_ports_passively)
+                devices = await asyncio.to_thread(scan_controller_devices)
                 if not any(d.port == port and d.available for d in devices):
                     raise ValueError("Port unavailable. Refresh and select a detected port")
             config = load_robot_config(self.settings.resolved_config_dir(), target)
@@ -356,6 +396,7 @@ class RuntimeOrchestrator:
             self.config = config
             self.settings.profile = target
             self._backend = candidate
+            self._missing_scans = 0
             self._supervisor = SafetySupervisor(
                 simulated=candidate.capabilities.simulated,
                 calibrated=config.calibrated,
@@ -377,9 +418,27 @@ class RuntimeOrchestrator:
 
     async def discover_devices(self) -> list[DiscoveredDevice]:
         """Enumerate virtual backend devices and passive OS serial ports."""
-        backend_devices = await self._backend.discover_devices()
-        serial_devices = await asyncio.to_thread(scan_serial_ports_passively)
-        return [*backend_devices, *serial_devices]
+        backend = self._backend
+        backend_devices = await backend.discover_devices()
+        controller_devices = await asyncio.to_thread(scan_controller_devices)
+        port = self.connection()["port"]
+        if (
+            backend is self._backend
+            and isinstance(port, str)
+            and port.startswith("hid:")
+            and self.capabilities.hardware_connected
+        ):
+            present = any(d.available and d.port == port for d in controller_devices)
+            self._missing_scans = 0 if present else self._missing_scans + 1
+            if self._missing_scans >= 2:
+                self.motion_epoch += 1
+                await backend.disconnect()
+                if self.robot_state != RobotState.FAULT:
+                    self._supervisor.transition(
+                        RobotState.FAULT,
+                        reason="USB HID lost. Disconnect, then reconnect the controller.",
+                    )
+        return [*backend_devices, *controller_devices]
 
     def subscribe_telemetry(self, maxsize: int = 32) -> asyncio.Queue[dict[str, Any]]:
         queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=maxsize)
@@ -390,7 +449,15 @@ class RuntimeOrchestrator:
         self._telemetry_subscribers.discard(queue)
 
     def _format_telemetry_packet(self, sample: RobotTelemetrySample) -> dict[str, Any]:
+        progress = None
+        if self._playback:
+            key, started, offset, duration = self._playback
+            progress = {
+                "id": key,
+                "ms": offset + min(duration, int(1000 * (time.monotonic() - started))),
+            }
         return {
+            "playback": progress,
             "type": "telemetry",
             "protocol_version": PROTOCOL_VERSION,
             "runtime_version": __version__,

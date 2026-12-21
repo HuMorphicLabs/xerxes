@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from xerxes.configuration.settings import RobotConfigBundle
 from xerxes.safety.states import (
     InvalidStateTransitionError,
     RobotState,
@@ -86,16 +87,36 @@ class SafetySupervisor:
     def set_calibration(self, ready: bool) -> None:
         if self.is_armed:
             raise SafetyBlockedError("Disarm before editing calibration")
-        self._calibrated=ready
+        self._calibrated = ready
 
-    def request_arm(self) -> RobotState:
+    def request_arm(
+        self, scope: tuple[RobotConfigBundle, dict[str, int]] | None = None
+    ) -> RobotState:
         """Gate arming on hardware enablement and calibration checks."""
         if not self._simulated:
             if not self._allow_physical_hardware:
                 raise SafetyBlockedError(
                     "Physical hardware execution is disabled for this profile."
                 )
-            if self._require_calibration and not self._calibrated:
+            if scope is not None:
+                config, selected = scope
+                if not selected:
+                    raise SafetyBlockedError("Select at least one verified servo")
+                for name, channel in selected.items():
+                    entry = config.calibration_entries.get(name)
+                    if (
+                        not entry
+                        or not entry.verified
+                        or not entry.official_id
+                        or not entry.angles_deg
+                        or config.servo_mapping.get(name) != channel
+                        or not 1 <= channel <= 24
+                        or list(config.servo_mapping.values()).count(channel) != 1
+                    ):
+                        raise SafetyBlockedError(
+                            f"Verify the saved calibration and wiring for {name}"
+                        )
+            elif self._require_calibration and not self._calibrated:
                 raise SafetyBlockedError(
                     "Cannot arm physical actuators while robot calibration is unverified."
                 )
