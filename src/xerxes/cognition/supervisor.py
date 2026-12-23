@@ -38,6 +38,9 @@ class Supervisor:
                     c.enabled = False
                 args: list[Any] = []
                 if name == "odin":
+                    if os.getenv("XERXES_ODIN_ARCFACE") == "1" and c.enabled:
+                        c.provider = "opencv"
+                        c.recognition = True
                     self.db = Database(os.getenv("XERXES_ODIN_DB", c.database), c.audit_days)
                     args = [self.db]
                     if c.enabled and os.getenv("XERXES_ODIN_ENCODER") == "facenet":
@@ -49,7 +52,12 @@ class Supervisor:
                             self.problem = (
                                 f"FaceNet unavailable ({type(exc).__name__}). See setup.md."
                             )
-                    elif c.enabled and c.recognition and os.getenv("XERXES_ODIN_ENCODER") != "off":
+                    elif (
+                        c.enabled
+                        and c.recognition
+                        and os.getenv("XERXES_ODIN_ENCODER") != "off"
+                        and os.getenv("XERXES_ODIN_ARCFACE") != "1"
+                    ):
                         try:
                             from .odin.providers.opencv import Encoder
 

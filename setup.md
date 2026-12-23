@@ -81,3 +81,62 @@ pnpm --filter xerxes-studio build
 ```
 
 Set XERXES_TEST_POSTGRES only for a disposable test database. Never commit credentials, private photos, checkpoints or database files.
+
+## Recheck an existing ODIN import
+
+Run from the Xerxes root with the intended PostgreSQL connection in the local
+`.env.odin`. Use only the trusted original Database directory. Back up the
+database before applying changes.
+
+```powershell
+uv run --extra odin python -m xerxes.cognition.odin.database.standalone "G:\path\to\Database"
+```
+
+Review the counts. Repeat with `--apply` to commit. The default rolls back.
+Each export must match exactly one existing member and its stored FaceNet
+vectors. This fills empty profile fields and links missing photos only where
+consent is recorded. It preserves existing edits and does not enroll new
+identities. Resolve identity or vector mismatches before retrying.
+
+## ArcFace recognition and face tracking
+
+Keep the original FaceNet enrollment settings. ArcFace runs in parallel and
+requires PostgreSQL with pgvector, the ODIN dependencies and CPU ONNX Runtime.
+The local installation uses PostgreSQL 15 and pgvector 1.0.0.
+
+1. Back up the database. For a new server, install pgvector for its PostgreSQL
+   major version and run src/xerxes/cognition/odin/database/003_arcface.sql as
+   the database owner. Grant the ODIN role USAGE on schema odin_arc and
+   SELECT, INSERT on odin_arc.features. Retain the existing vision permissions.
+2. Run `uv sync --extra odin`. Place det_500m.onnx and w600k_mbf.onnx from
+   [Buffalo S](https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_s.zip)
+   in `~/.xerxes/odin-models/buffalo_s/`. The runtime checks both SHA-256 hashes.
+   Review [InsightFace model licensing](https://github.com/deepinsight/insightface#license)
+   before deployment. The provided pretrained weights are for noncommercial research.
+3. Set `XERXES_ODIN_ARCFACE=1` in .env.odin. Use Studio's **Index ArcFace**
+   on a consented member or run
+   `uv run --extra odin python -m xerxes.cognition.odin.database.arc` from this repo.
+   This adds up to 20 quality-approved single-face samples per consenting member.
+   Rerun after enrolling or replacing images. Source deletions cascade to the
+   index. Original photos and FaceNet vectors are preserved during indexing.
+4. Start `uv run --extra odin python scripts/start_odin.py --api-only`.
+   Use the printed local API address and an admin bearer token for POST requests.
+   Start `/api/v1/cognition/services/odin/start`, then
+   `/api/v1/odin/camera/start?index=0`. Poll `/api/v1/odin/camera/tracks`
+   for fresh frames. Each response includes transient track IDs and x,y,width,height
+   boxes. Unknown people have null identity fields. Stop with
+   `/api/v1/odin/camera/stop`. POST JPEG or PNG to `/api/v1/odin/search`
+   for a single face without a camera.
+
+ArcFace stores float32 unit vectors of length 512. HNSW uses half precision,
+cosine distance, m=16, ef_construction=64 and ef_search=40. The best 40
+candidate vectors are re-ranked at float32 precision and grouped by person.
+A cosine score of 0.50 and runner-up margin of 0.08 are starting values.
+Validate on held-out images before relying on identity results.
+The face tracker associates overlapping face boxes. A crossing, low overlap
+or gap over 1.5 seconds forces reassessment. Known identities are rechecked
+every five seconds and unknowns after one second. Consent and active status
+are checked on cached results. This does not track bodies outside face view.
+
+To switch back, set XERXES_ODIN_ARCFACE=0 and restart ODIN. Leave the
+separate schema and extension in place to preserve data.

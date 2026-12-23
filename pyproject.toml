@@ -49,6 +49,7 @@ dependencies = [
 
 [project.optional-dependencies]
 odin = [
+  "onnxruntime>=1.19.0",
   "pillow>=11", "opencv-python-headless>=4.10", "psycopg-pool>=3.2",
   "psycopg[binary]>=3.2", "pgvector>=0.3.6", "facenet-pytorch==2.5.3",
   "python-dotenv>=1", "torch==2.8.0", "torchvision==0.23.0", "requests>=2.32",

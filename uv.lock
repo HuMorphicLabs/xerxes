@@ -5883,6 +5883,7 @@ native = [
 ]
 odin = [
     { name = "facenet-pytorch" },
+    { name = "onnxruntime" },
     { name = "opencv-python-headless" },
     { name = "pgvector" },
     { name = "pillow" },
@@ -5942,6 +5943,7 @@ requires-dist = [
     { name = "msgpack", specifier = ">=1.1.0,<2.0.0" },
     { name = "numpy", specifier = ">=2.0.0,<3.0.0" },
     { name = "numpy", marker = "extra == 'simulation'", specifier = ">=2.0.0" },
+    { name = "onnxruntime", marker = "extra == 'odin'", specifier = ">=1.19.0" },
     { name = "onnxruntime", marker = "extra == 'vision'", specifier = ">=1.19.0" },
     { name = "opencv-python-headless", marker = "extra == 'odin'", specifier = ">=4.10" },
     { name = "opencv-python-headless", marker = "extra == 'vision'", specifier = ">=4.10.0" },

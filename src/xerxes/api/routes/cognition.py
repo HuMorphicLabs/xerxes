@@ -137,7 +137,9 @@ async def command(request: Request, body: Command, s: Supervisor = S) -> Any:
 
 @router.post("/odin/camera/{action}")
 async def camera(
-    action: Literal["start", "stop", "frame"], index: int = Query(0, ge=0, le=2), s: Supervisor = S
+    action: Literal["start", "stop", "frame", "tracks"],
+    index: int = Query(0, ge=0, le=2),
+    s: Supervisor = S,
 ) -> Any:
     result = await s.registry.call(
         Tool(
@@ -241,6 +243,12 @@ async def upload(key: str, request: Request, s: Supervisor = S) -> Any:
 
 @router.post("/odin/search")
 async def search_photo(request: Request, s: Supervisor = S) -> Any:
+    if os.getenv("XERXES_ODIN_ARCFACE") == "1":
+        from xerxes.cognition.odin.database.arc import search
+
+        if not s.db or not s.registry["odin"].config.enabled or s.db.mem:
+            raise HTTPException(503, "ArcFace database disabled")
+        return await asyncio.to_thread(search, s.db, await photo_body(request))
     return await db(s, "match", raw=await photo_body(request))
 
 
