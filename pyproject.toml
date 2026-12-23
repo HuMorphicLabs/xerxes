@@ -61,7 +61,7 @@ eblis = []
 rpi = [
   "gpiozero>=2.0.1",
   "lgpio>=0.2.2.0; sys_platform == 'linux'",
-  "smbus2>=0.5.0",
+  "smbus2>=0.6.1",
   "spidev>=3.6; sys_platform == 'linux'",
   "evdev>=1.7.0; sys_platform == 'linux'",
 ]
