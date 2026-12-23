@@ -1,0 +1,17 @@
+{
+  "full_name": "Example Member",
+  "preferred_name": "Example",
+  "member_code": "XERXES-001",
+  "category": "faculty",
+  "designation": "Assistant Professor",
+  "department": "Computer Science",
+  "organization": "College Name",
+  "club_name": null,
+  "club_role": null,
+  "priority_level": 3,
+  "description": "",
+  "preferred_language": "English",
+  "permanent_memory": "",
+  "consent_granted": false,
+  "metadata": {}
+}

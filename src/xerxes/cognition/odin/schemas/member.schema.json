@@ -1,0 +1,152 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "full_name": {
+      "maxLength": 160,
+      "minLength": 1,
+      "title": "Full Name",
+      "type": "string"
+    },
+    "member_code": {
+      "maxLength": 160,
+      "pattern": "^[A-Z0-9_-]{1,64}$",
+      "title": "Member Code",
+      "type": "string"
+    },
+    "category": {
+      "enum": [
+        "faculty",
+        "department_head",
+        "club_administrator",
+        "club_member",
+        "student",
+        "visitor"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "priority_level": {
+      "maximum": 10,
+      "minimum": 0,
+      "title": "Priority Level",
+      "type": "integer"
+    },
+    "consent_granted": {
+      "title": "Consent Granted",
+      "type": "boolean"
+    },
+    "preferred_name": {
+      "anyOf": [
+        {
+          "maxLength": 160,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Preferred Name"
+    },
+    "designation": {
+      "anyOf": [
+        {
+          "maxLength": 160,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Designation"
+    },
+    "department": {
+      "anyOf": [
+        {
+          "maxLength": 160,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Department"
+    },
+    "organization": {
+      "anyOf": [
+        {
+          "maxLength": 160,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Organization"
+    },
+    "club_name": {
+      "anyOf": [
+        {
+          "maxLength": 160,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Club Name"
+    },
+    "club_role": {
+      "anyOf": [
+        {
+          "maxLength": 160,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Club Role"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 4000,
+      "title": "Description",
+      "type": "string"
+    },
+    "preferred_language": {
+      "default": "English",
+      "maxLength": 160,
+      "title": "Preferred Language",
+      "type": "string"
+    },
+    "permanent_memory": {
+      "default": "",
+      "maxLength": 8000,
+      "title": "Permanent Memory",
+      "type": "string"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "propertyNames": {
+        "maxLength": 160
+      },
+      "title": "Metadata",
+      "type": "object"
+    }
+  },
+  "required": [
+    "full_name",
+    "member_code",
+    "category",
+    "priority_level",
+    "consent_granted"
+  ],
+  "title": "Member",
+  "type": "object"
+}
