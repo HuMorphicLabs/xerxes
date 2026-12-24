@@ -55,13 +55,17 @@ def folder(name):
     if doc.stat().st_size > 65536:
         raise ValueError("Metadata too large")
     member = Member.model_validate_json(doc.read_bytes())
-    images = child(path, "images")
+    return member, image_files(path)
+
+
+def image_files(path):
+    images = child(path, "images") if (path / "images").is_dir() else path
     files = [
         child(images, p.name)
         for p in sorted(images.iterdir())
         if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
     ]
-    return member, files
+    return files
 
 
 def normalize(raw):
@@ -79,10 +83,25 @@ def normalize(raw):
 
 def analyze(raw):
     data = normalize(raw)
-    faces = model().detect(data)
+    metrics = []
+    faces = model().detect(data, metrics)
     if len(faces) != 1:
         raise ValueError("Expected one face")
     box, crop, conf = faces[0]
+    if crop is None:
+        # A tilted input gets one chance in each direction. Only the original file
+        # can produce a candidate, regardless of how many orientations succeed.
+        im = cv2.imdecode(np.frombuffer(data, np.uint8), 1)
+        h, w = im.shape[:2]
+        for angle in (-18, 18):
+            rot = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 0.88)
+            test = cv2.warpAffine(im, rot, (w, h))
+            info = []
+            retry = model().detect(cv2.imencode(".jpg", test)[1].tobytes(), info)
+            if len(retry) == 1 and retry[0][1] is not None:
+                box, crop, conf = retry[0]
+                metrics = info
+                break
     if crop is None or min(box[2:]) < 60:
         raise ValueError("Pose, blur or resolution")
     gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
@@ -96,8 +115,22 @@ def analyze(raw):
         + 0.2 * min(1, min(box[2:]) / 200)
         + 0.2 * (1 - abs(128 - light) / 128)
     )
+    pose = metrics[0]
+    if not 0.35 < pose["mouth_height"] < 2.1 or not 0.28 < pose["mouth_width"] < 1.7:
+        raise ValueError("Landmark geometry")
+    # Low local texture across the eye and mouth bands flags possible occlusion.
+    bands = [gray[38:64, 20:55], gray[38:64, 57:92], gray[78:103, 28:84]]
+    texture = min(float(b.std()) for b in bands)
+    if texture < 4:
+        raise ValueError("Possible occlusion")
+    quality *= min(1.0, 0.8 + texture / 80)
     vec = np.array(model().vector(crop))
-    return data, vec, quality, dict(light=light, sharpness=sharp, confidence=conf)
+    return (
+        data,
+        vec,
+        quality,
+        dict(light=light, sharpness=sharp, confidence=conf, texture=texture, **pose),
+    )
 
 
 def enroll(db, req):
@@ -177,7 +210,23 @@ def enroll(db, req):
                 best = max(
                     range(len(pool)),
                     key=lambda i: (
-                        pool[i][2] - 0.24 * max((pool[i][1] @ y[1] for y in selected), default=0)
+                        pool[i][2]
+                        + 0.12
+                        * min(
+                            (
+                                min(
+                                    1.0,
+                                    sum(
+                                        abs(pool[i][4][k] - y[4][k])
+                                        for k in ("yaw", "pitch", "mouth_width")
+                                    )
+                                    + abs(pool[i][4]["light"] - y[4]["light"]) / 150,
+                                )
+                                for y in selected
+                            ),
+                            default=0.0,
+                        )
+                        - 0.24 * max((pool[i][1] @ y[1] for y in selected), default=0)
                     ),
                 )
                 selected.append(pool.pop(best))
@@ -235,6 +284,10 @@ def enroll(db, req):
     if selected:
         db.execute("delete from odin_arc.features where person_id=%s", (pid,))
         chosen = {entry[0] for entry in selected}
+        legacy={}
+        if old:
+            for sample in db.execute("SELECT id,image FROM vision.face_samples WHERE person_id=%s",(pid,)):
+                legacy[hashlib.sha256(bytes(sample["image"])).hexdigest()]=sample["id"]
         for i, v, q, digest, metrics in selected + pool:
             file = files[i]
             data = normalize(
@@ -251,6 +304,13 @@ def enroll(db, req):
             if found and found["person_id"] != pid:
                 raise ValueError("Photo already registered")
             sid = found["id"] if found else str(uuid4())
+            if not found and legacy and isinstance(file,Path):
+                from ..database.standalone import photo
+                existing=legacy.get(hashlib.sha256(photo(file)[0]).hexdigest())
+                if existing:
+                    sid=existing
+                    found=True
+                    db.execute("INSERT INTO odin_admin.images VALUES(%s,%s,%s) ON CONFLICT(sample_id) DO NOTHING",(sid,digest,json.dumps(metrics)))
             if not found:
                 db.execute(
                     "INSERT INTO vision.face_samples(id,person_id,image,quality,created_at) VALUES(%s,%s,%s,%s,%s)",

@@ -56,6 +56,7 @@ async def execute(
 
 
 class ServoTest(CommandEnvelope):
+    expected_simulated: bool | None = None
     actuator: str
     pulse: Pulse
 
@@ -80,6 +81,11 @@ async def test_one(
 ) -> dict[str, object]:
     try:
         runtime.command_bus.validate_command(request)
+        if (
+            request.expected_simulated is not None
+            and request.expected_simulated != runtime.capabilities.simulated
+        ):
+            raise ValueError("Runtime mode changed. Refresh first.")
         await runtime.test_servo(request.actuator, request.pulse)
         return {"simulated": runtime.capabilities.simulated, "pulse": request.pulse}
     except (ValueError, CommandRejectedError) as exc:

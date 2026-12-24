@@ -126,13 +126,34 @@ async def skills(s: Supervisor = S) -> Any:
 @router.post("/kratos/preview")
 async def command(request: Request, body: Command, s: Supervisor = S) -> Any:
     name = request.url.path.split("/")[-2]
-    return await s.registry.call(
+    result = await s.registry.call(
         Tool(
             subsystem=name,
             capability={"eblis": "command", "kratos": "preview"}.get(name, "test"),
             argument=body.text,
         )
     )
+
+    if (
+        name == "eblis"
+        and body.person_id
+        and result.get("status") == "completed"
+        and s.db
+        and s.db.provider == "postgresql"
+    ):
+
+        def remember() -> None:
+            assert s.db
+            with s.db.transaction() as conn:
+                conn.execute(
+                    """INSERT INTO odin_admin.conversation_memory(person_id,kind,body)
+                    SELECT id,'last',%s FROM vision.persons WHERE id=%s AND consent AND active
+                    ON CONFLICT(person_id,kind) DO UPDATE SET body=excluded.body""",
+                    (body.text + " - " + str(result.get("response", ""))[:4000], body.person_id),
+                )
+
+        await asyncio.to_thread(remember)
+    return result
 
 
 @router.post("/odin/camera/{action}")

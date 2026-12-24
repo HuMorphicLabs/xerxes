@@ -38,7 +38,9 @@ class ArcFace:
             models.append(ort.InferenceSession(raw, opts, providers=["CPUExecutionProvider"]))
         self.det, self.rec = models
 
-    def detect(self, raw: bytes) -> list[tuple[list[int], Any, float]]:
+    def detect(
+        self, raw: bytes, metrics: list[dict[str, float]] | None = None
+    ) -> list[tuple[list[int], Any, float]]:
         im = cv2.imdecode(np.frombuffer(raw, np.uint8), 1)
         if im is None:
             raise ValueError("Invalid image")
@@ -75,6 +77,21 @@ class ArcFace:
                     crop = cv2.warpAffine(im, mat, (112, 112))
                     if cv2.Laplacian(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var() > 12:
                         aligned = crop
+            if metrics is not None:
+                # Normalize distances to eye separation and compensate for camera roll.
+                axis = (pts[1] - pts[0]) / max(float(eyes), 1)
+                down = np.array([-axis[1], axis[0]])
+                mid = pts[:2].mean(axis=0)
+                mouth = pts[3:].mean(axis=0)
+                norm = max(float(eyes), 1)
+                metrics.append(
+                    {
+                        "yaw": float((pts[2] - mid) @ axis / norm),
+                        "pitch": float((pts[2] - mid) @ down / norm),
+                        "mouth_width": float(np.linalg.norm(pts[4] - pts[3]) / norm),
+                        "mouth_height": float((mouth - mid) @ down / norm),
+                    }
+                )
             faces.append((boxes[k], aligned, scores[k]))
         return faces
 

@@ -25,3 +25,15 @@ role USAGE on odin_admin, SELECT/INSERT/UPDATE/DELETE on its tables and DELETE
 on odin_arc.features in addition to the existing grants. Back up before migration.
 Memory is managed manually. Clearing a memory and saving deletes it after confirmation.
 Temporary memory is filtered on read and cleaned up when a memory is saved.
+
+## Flat folders and saved jobs
+Place photos directly inside data/Member_Name or in images/. If both exist,
+images/ takes priority. Use Bulk import > Create details. Verify any suggested
+existing member before linking. Category, priority and consent require explicit input.
+Save details.json, dry-run, then choose Import new or explicit re-enrollment.
+An incomplete set leaves existing recognition unchanged. Studio starts one worker
+by default. Set XERXES_ODIN_WORKERS=1, 2 or 3 in .env.odin and restart Studio.
+Resume latest report retrieves the latest job. Cancellation skips locked jobs.
+Jobs are retained for 30 days. Temporary memory expires on read and is purged hourly.
+Only completed /api/v1/eblis/command requests with an explicit active, consented
+person_id update last conversation memory. Anonymous interactions remain unlinked.
